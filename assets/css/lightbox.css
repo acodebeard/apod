@@ -48,8 +48,54 @@
   display: flex;
   flex-wrap: wrap;
   gap:20px 40px;
-  min-height: 42dvh;
-  max-height: calc(100dvh - 80px);
+  align-items: stretch;
+  height: min(760px, calc(100dvh - 96px));
+  min-height: 520px;
+  overflow: hidden;
+}
+
+.apod-image-block,
+.apod-caption {
+  min-height: 0;
+}
+
+.apod-image-block {
+  height: 100%;
+  overflow: hidden;
+}
+
+.apod-image-block,
+.apod-media,
+.apod-media > a,
+.apod-media picture {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.apod-media,
+.apod-media > a,
+.apod-media picture {
+  height: 100%;
+  min-height: 0;
+}
+
+.apod-media,
+.apod-media > a,
+.apod-media picture {
+  flex: 1 1 auto;
+}
+
+.apod-media img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: contain;
+  background: #05070b;
+}
+
+.apod-caption {
+  overflow: auto;
 }
 
 .apod-caption-header h2 {
@@ -82,9 +128,30 @@
 }
 
 .apod-media > a {
-  display: block;
   border-radius: 10px;
   overflow: hidden;
+}
+
+@media (width < 950px) {
+  .apod-article {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .apod-media,
+  .apod-media > a,
+  .apod-media picture {
+    height: auto;
+  }
+
+  .apod-media img {
+    height: auto !important;
+  }
+
+  .apod-caption {
+    overflow: visible;
+  }
 }
 section.apod-explanation {
   margin: 20px 0;
