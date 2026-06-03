@@ -195,13 +195,11 @@ picture {
 }
 
 #about {
-  background: #191a21ed;
+  background: #18192224;
   color: #dedede;
-  padding: 35px;
-  width: min(1200px, 90vw);
+  padding: 13px;
+  width: min(1200px, 100%);
   margin: 30px auto;
-  border-radius: 3px;
-  box-shadow: 0 0 20px 1px #4959ca57;
 }
 #about pre a {
   font-weight: 700;

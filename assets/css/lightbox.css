@@ -48,6 +48,8 @@
   display: flex;
   flex-wrap: wrap;
   gap:20px 40px;
+  min-height: 42dvh;
+  max-height: calc(100dvh - 80px);
 }
 
 .apod-caption-header h2 {
