@@ -1,8 +1,8 @@
 <?php
-define('APOD_ROOT', __DIR__);
-define('APOD_APP', APOD_ROOT . '/app');
-define('APOD_DATA_FILE', APOD_ROOT . '/data/apod.local.json');
-define('APOD_BASE_PATH', '/apod');
+defined('APOD_ROOT') || define('APOD_ROOT', __DIR__);
+defined('APOD_APP') || define('APOD_APP', APOD_ROOT . '/app');
+defined('APOD_DATA_FILE') || define('APOD_DATA_FILE', APOD_ROOT . '/data/apod.local.json');
+defined('APOD_BASE_PATH') || define('APOD_BASE_PATH', '/apod');
 
 require_once APOD_APP . '/includes/pretty-errors.php';
 require_once APOD_APP . '/includes/assets.php';

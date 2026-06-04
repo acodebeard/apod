@@ -1,27 +1,39 @@
 <?php
 $slug        = (string)($entry['slug'] ?? '');
-$date        = (string)($entry['date'] ?? '');
-$basename    = "apod-{$date}-full";
 $titleText   = !empty($entry['title']) ? (string)$entry['title'] : 'Image';
 $escapedTitle = apod_h($titleText);
 
 // For your lightbox’s full‐size URL:
-$escapedFull = apod_h($entry['url_full'] ?? '');
+$fullUrl = apod_image_url_or_fallback($entry['url_full'] ?? null);
+$escapedFull = apod_h($fullUrl);
 
 // Build a proper srcset from your url_main array
 $srcsetParts = [];
 $widths = [1200, 980, 640, 440];
 foreach ($widths as $w) {
   // url_main was generated in your JSON rebuild
-  $url = $entry['url_main'][$w] ?? ($entry['url_thumb'] ?? '');
-  if ($url) {
-    $srcsetParts[] = apod_h((string)$url) . " {$w}w";
+  $url = apod_valid_image_url($entry['url_main'][$w] ?? null);
+  if ($url !== null) {
+    $srcsetParts[] = apod_h($url) . " {$w}w";
   }
+}
+
+$thumbUrl = apod_valid_image_url($entry['url_thumb'] ?? null);
+if ($srcsetParts === [] && $thumbUrl !== null) {
+  $srcsetParts[] = apod_h($thumbUrl) . ' 480w';
+}
+
+if ($srcsetParts === []) {
+  $srcsetParts[] = apod_h(apod_fallback_image_url()) . ' 1200w';
 }
 $srcset = implode(",\n      ", $srcsetParts);
 
 // Pick a sensible <img> src—here I’m defaulting to the 640px version
-$imgSrc = apod_h($entry['url_main'][640] ?? ($entry['url_thumb'] ?? ''));
+$imgSrc = apod_h(
+  apod_valid_image_url($entry['url_main'][640] ?? null)
+  ?? $thumbUrl
+  ?? apod_fallback_image_url()
+);
 ?>
 
 <div class="apod-media">
@@ -61,7 +73,7 @@ $imgSrc = apod_h($entry['url_main'][640] ?? ($entry['url_thumb'] ?? ''));
 <noscript>
   <p class="visually-hidden">JavaScript is disabled. Displaying standard image.</p>
   <img
-    src="/apod/images/main/980/<?= $basename ?>.webp"
+    src="<?= $imgSrc ?>"
     alt="<?= apod_h($titleText) ?>"
     width="960"
     height="540">

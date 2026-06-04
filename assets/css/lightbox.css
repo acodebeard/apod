@@ -114,17 +114,40 @@
   bottom:0;
 }
 .download-button {
-  border:thin solid var(--global-color);
-  color: var(--global-light);
-  background:#66607c33;
-  font-size: 1.8rem;
-  text-transform: uppercase;
-  border-radius: 6px;
+  border: 1px solid #5f7489;
+  color: #eef6ff;
+  background: rgba(7, 16, 28, 0.72);
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 3px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  gap: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.download-button::before {
+  content: "";
+  width: 0.95em;
+  height: 0.95em;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(42% 0, 58% 0, 58% 52%, 78% 52%, 50% 84%, 22% 52%, 42% 52%, 42% 0, 0 0, 0 100%, 100% 100%, 100% 88%, 12% 88%, 12% 0);
 }
 
 .download-button:focus,
 .download-button:hover {
-  background: #66607c54;
+  border-color: #8fb6d8;
+  color: #fff;
+  background: rgba(12, 47, 76, 0.86);
+  box-shadow: 0 0 0 1px rgba(143, 182, 216, 0.35), 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.download-button:focus-visible {
+  outline: 3px solid #9bd3ff;
+  outline-offset: 3px;
 }
 
 .apod-media > a {

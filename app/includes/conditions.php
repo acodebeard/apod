@@ -10,7 +10,8 @@ $baseUrl  = "{$scheme}://{$host}";
 // 2) Derive the share‐image path & URL
 $date         = $entry['date'] ?? '';                     // e.g. "2025-07-27"
 $shareRelPath = APOD_BASE_PATH . "/images/share/apod-{$date}-full.webp";
-$shareUrl     = "{$baseUrl}{$shareRelPath}";              // absolute
+$sharePath = apod_image_url_or_fallback($shareRelPath);
+$shareUrl     = "{$baseUrl}{$sharePath}";              // absolute
 
 // 3) Sanitize everything once
 $safeShareUrl = htmlspecialchars($shareUrl, ENT_QUOTES, 'UTF-8');
@@ -139,7 +140,6 @@ if (isset($page)) {
       break;
 
       default:
-        echo 'nope';
         break;
   }
 }

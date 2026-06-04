@@ -45,7 +45,7 @@ if ($currentIndex > 0) {
 
 $escapedTitle  = apod_h($title);
 $mediaType = apod_media_type($entry);
-$fullUrl = $mediaType === 'video' ? apod_video_embed_url($entry) : (string)($entry['url_full'] ?? '');
+$fullUrl = $mediaType === 'video' ? apod_video_embed_url($entry) : (apod_valid_image_url($entry['url_full'] ?? null) ?? '');
 $escapedFull = apod_h($fullUrl);
 $escapedEntrySlug = htmlspecialchars((string)($entry['slug'] ?? ''), ENT_QUOTES, 'UTF-8');
 
@@ -110,8 +110,8 @@ function slugify(string $text): string
           <a href="<?= $escapedFull ?>"
             download
             class="button download-button"
-            aria-label="Download full-size image">
-            Download Full Size
+            aria-label="Download full-size original image">
+            Download Original
           </a>
         <?php elseif ($mediaType === 'video' && $escapedFull !== ''): ?>
           <a href="<?= $escapedFull ?>"

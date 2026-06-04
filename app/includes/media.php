@@ -15,6 +15,74 @@ function apod_media_type(array $entry): string
   return strtolower((string)($entry['media_type'] ?? 'image'));
 }
 
+function apod_fallback_image_url(): string
+{
+  return APOD_BASE_PATH . '/assets/img/stars.webp';
+}
+
+function apod_public_url_local_path(?string $url): ?string
+{
+  if (!is_string($url) || trim($url) === '') {
+    return null;
+  }
+
+  $path = parse_url($url, PHP_URL_PATH);
+  if (!is_string($path) || $path === '') {
+    return null;
+  }
+
+  $basePath = rtrim(APOD_BASE_PATH, '/');
+  $prefix = $basePath . '/';
+  if (!str_starts_with($path, $prefix)) {
+    return null;
+  }
+
+  $relativePath = substr($path, strlen($prefix));
+  if ($relativePath === '' || str_contains($relativePath, '..')) {
+    return null;
+  }
+
+  return APOD_ROOT . '/' . $relativePath;
+}
+
+function apod_image_url_is_usable(?string $url): bool
+{
+  if (!is_string($url) || trim($url) === '') {
+    return false;
+  }
+
+  $url = trim($url);
+  $scheme = strtolower((string)(parse_url($url, PHP_URL_SCHEME) ?? ''));
+  if ($scheme === 'http' || $scheme === 'https') {
+    return true;
+  }
+
+  $localPath = apod_public_url_local_path($url);
+  if ($localPath === null || !is_file($localPath)) {
+    return false;
+  }
+
+  if (strtolower(pathinfo($localPath, PATHINFO_EXTENSION)) === 'svg') {
+    return true;
+  }
+
+  return @getimagesize($localPath) !== false;
+}
+
+function apod_valid_image_url(?string $url): ?string
+{
+  if (!apod_image_url_is_usable($url)) {
+    return null;
+  }
+
+  return trim((string)$url);
+}
+
+function apod_image_url_or_fallback(?string $url): string
+{
+  return apod_valid_image_url($url) ?? apod_fallback_image_url();
+}
+
 /**
  * @phpstan-param ApodEntry $entry
  */
@@ -64,16 +132,23 @@ function apod_video_embed_url(array $entry): string
 function apod_video_poster_url(array $entry): string
 {
   foreach ([1200, 980, 640, 440] as $width) {
-    if (!empty($entry['url_main'][$width])) {
-      return (string)$entry['url_main'][$width];
+    $url = apod_valid_image_url($entry['url_main'][$width] ?? null);
+    if ($url !== null) {
+      return $url;
     }
   }
 
-  if (!empty($entry['url_thumb'])) {
-    return (string)$entry['url_thumb'];
+  $thumbUrl = apod_valid_image_url($entry['url_thumb'] ?? null);
+  if ($thumbUrl !== null) {
+    return $thumbUrl;
   }
 
-  return APOD_BASE_PATH . '/images/placeholder.webp';
+  $thumbnailUrl = apod_valid_image_url($entry['thumbnail_url'] ?? null);
+  if ($thumbnailUrl !== null) {
+    return $thumbnailUrl;
+  }
+
+  return apod_fallback_image_url();
 }
 
 /**
