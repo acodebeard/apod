@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>APOD Reimagined — Refined Image-first Mock</title>
+  <style>
+    @font-face{font-family:Jost;src:url('../../../assets/css/fonts/jost/jost-v20-latin-300.woff2') format('woff2');font-style:normal;font-weight:300;font-display:swap}
+    @font-face{font-family:Jost;src:url('../../../assets/css/fonts/jost/jost-400.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+    @font-face{font-family:Jost;src:url('../../../assets/css/fonts/jost/jost-700.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+    @font-face{font-family:Jost;src:url('../../../assets/css/fonts/jost/jost-v20-latin-900.woff2') format('woff2');font-style:normal;font-weight:900;font-display:swap}
+    @font-face{font-family:Libre;src:url('../../../assets/css/fonts/libre-baskerville/libre-baskerville-400.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+    @font-face{font-family:Libre;src:url('../../../assets/css/fonts/libre-baskerville/libre-baskerville-600.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap}
+    @font-face{font-family:Libre;src:url('../../../assets/css/fonts/libre-baskerville/libre-baskerville-v24-latin-700.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+    :root{--bg:#07080b;--ink:#f7f5ef;--muted:#a9adb7;--line:rgba(255,255,255,.18);--blue:#9ebcff}
+    *{box-sizing:border-box}html{background:var(--bg);color:var(--ink);font-family:Jost,system-ui,sans-serif}body{margin:0}a{color:inherit;text-decoration:none}button{font:inherit;color:inherit}
+    .header{height:72px;padding:0 clamp(18px,4vw,62px);display:flex;align-items:center;border-bottom:1px solid var(--line);background:#090a0e}
+    .brand{font-family:Libre,Georgia,serif;font-size:22px}.brand span{font-family:Jost,sans-serif;font-size:9px;color:#a9bce6;letter-spacing:.15em;text-transform:uppercase;margin-left:10px;vertical-align:top}
+    .nav{margin-left:auto;display:flex;align-items:center;gap:27px;font-size:12px;color:#d6d8de}.nav .case{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:#aeb4c0}
+    .hero{min-height:720px;position:relative;overflow:hidden;background:#11141a}
+    .hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+    .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(2,3,6,.96) 0%,rgba(2,3,6,.48) 31%,transparent 65%),linear-gradient(90deg,rgba(3,4,8,.3),transparent 48%)}
+    .hero-copy{position:absolute;z-index:1;left:clamp(20px,5vw,78px);right:clamp(20px,5vw,78px);bottom:46px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:end}
+    .eyebrow{display:block;text-transform:uppercase;font-size:11px;letter-spacing:.17em;color:#c2d0ef;margin-bottom:14px}
+    h1{font-family:Libre,Georgia,serif;font-weight:400;font-size:clamp(46px,6vw,84px);line-height:1;letter-spacing:-.045em;max-width:850px;margin:0;text-wrap:balance}
+    .hero-tools{display:flex;gap:9px;align-items:center}.tool{height:46px;border:1px solid rgba(255,255,255,.42);background:rgba(4,5,9,.68);backdrop-filter:blur(13px);padding:0 16px;display:inline-flex;align-items:center;gap:9px;border-radius:3px;font-size:12px}.tool.icon{width:46px;padding:0;justify-content:center;font-size:20px}.tool.primary{background:#f5f4ef;color:#111216;border-color:#f5f4ef;font-weight:700}.tool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
+    .story{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:80px;padding:65px clamp(20px,7vw,110px) 78px;border-bottom:1px solid var(--line)}
+    .story h2{font-family:Libre,Georgia,serif;font-size:38px;font-weight:400;letter-spacing:-.03em;line-height:1.15;margin:0}.story h2 span{display:block;color:#8993a7;font-family:Jost,sans-serif;text-transform:uppercase;letter-spacing:.15em;font-size:10px;margin-bottom:13px}
+    .story-copy{font-family:Libre,Georgia,serif;font-size:18px;line-height:1.75;color:#ced0d6}.story-copy p{margin:0 0 16px}.credit{font-family:Jost,sans-serif;font-size:10px;line-height:1.6;color:#8e939f;text-transform:uppercase;letter-spacing:.08em}
+    .archive{padding:66px clamp(20px,5vw,78px) 90px}.archive-head{display:flex;align-items:end;gap:30px;margin-bottom:26px}.archive-head h2{font-family:Libre,Georgia,serif;font-size:40px;font-weight:400;margin:0}.archive-head p{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 4px}.archive-head a{margin-left:auto;font-size:12px;border-bottom:1px solid #9aaad0;padding-bottom:4px}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{position:relative;background:#15171d;border:1px solid rgba(255,255,255,.1);min-height:290px;overflow:hidden}.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.card::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(0deg,rgba(3,4,7,.94),transparent)}.card-copy{position:absolute;z-index:1;left:18px;right:18px;bottom:17px}.card time{font-size:10px;color:#bac0ce;text-transform:uppercase;letter-spacing:.1em}.card h3{font-family:Libre,Georgia,serif;font-size:22px;font-weight:400;line-height:1.2;margin:7px 52px 0 0}.card-favorite{position:absolute;z-index:2;right:14px;bottom:14px;width:40px;height:40px;border:1px solid rgba(255,255,255,.42);border-radius:50%;background:rgba(3,4,7,.7);display:grid;place-items:center;font-size:17px}
+    .case-notes{padding:0 clamp(20px,5vw,78px) 90px}.case-notes-head{display:flex;align-items:end;justify-content:space-between;gap:30px;margin-bottom:20px}.case-notes-head h2{font-family:Libre,Georgia,serif;font-size:32px;font-weight:400;line-height:1.15;margin:8px 0 0}.case-notes-head p{max-width:520px;color:var(--muted);font-size:12px;line-height:1.6;margin:0}.case-note-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.case-note{border:1px solid var(--line);border-top-color:var(--blue);background:linear-gradient(145deg,rgba(18,23,35,.94),rgba(10,12,17,.94));padding:22px}.case-note .label{display:block;color:var(--blue);font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}.case-note h3{font-family:Libre,Georgia,serif;font-size:21px;font-weight:400;line-height:1.25;margin:12px 0 9px}.case-note p{color:#aeb4c0;font-size:11px;line-height:1.65;margin:0}.case-note strong{color:#edf0f7;font-weight:700}
+    footer{border-top:1px solid var(--line);padding:20px clamp(20px,5vw,78px);font-size:10px;line-height:1.6;color:#7f8490}
+    @media(max-width:760px){
+      .header{height:64px}.brand{font-size:18px}.brand span{display:block;margin:2px 0 0;font-size:7px}.nav a:not(.case){display:none}.nav .case{font-size:8px;padding:7px 9px}
+      .hero{min-height:710px}.hero>img{object-position:58% center}.hero::after{background:linear-gradient(0deg,rgba(2,3,6,.98) 0%,rgba(2,3,6,.58) 36%,transparent 68%)}
+      .hero-copy{display:block;bottom:25px;left:18px;right:18px}.eyebrow{font-size:9px;line-height:1.5;max-width:300px}h1{font-size:45px;max-width:350px}.hero-tools{margin-top:23px}.tool{padding:0 12px;font-size:10px;flex:1;justify-content:center}.tool.icon{flex:0 0 46px}.tool .optional{display:none}
+      .story{grid-template-columns:1fr;gap:24px;padding:44px 19px 50px}.story h2{font-size:30px}.story-copy{font-size:16px;line-height:1.65}
+      .archive{padding:48px 18px 60px}.archive-head{display:block}.archive-head h2{font-size:33px}.archive-head p{margin-top:9px}.archive-head a{display:inline-block;margin-top:15px}.cards{grid-template-columns:1fr}.card{min-height:265px}
+      .case-notes{padding:0 18px 60px}.case-notes-head{display:block}.case-notes-head h2{font-size:29px}.case-notes-head p{margin-top:12px}.case-note-grid{grid-template-columns:1fr}.case-note{padding:19px}
+    }
+  </style>
+</head>
+<body>
+  <header class="header"><a class="brand" href="#">APOD, Reimagined <span>Independent case study</span></a><nav class="nav" aria-label="Primary"><a href="#">Today</a><a href="#archive">Archive</a><a href="#">Random</a><a class="case" href="#">About this concept</a></nav></header>
+  <main>
+    <section class="hero" aria-labelledby="today-title">
+      <img src="../../../images/main/1200/apod-2026-06-03-full.webp" alt="The Andromeda galaxy visible through glowing hydrogen gas and interstellar dust">
+      <div class="hero-copy">
+        <div><span class="eyebrow">Astronomy Picture of the Day · June 3, 2026</span><h1 id="today-title">Andromeda through gas and dust</h1></div>
+        <div class="hero-tools">
+          <button class="tool icon" type="button" aria-label="Add Andromeda through gas and dust to favorites">♡</button>
+          <button class="tool" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v7h14v-7"/></svg><span class="optional">Share</span></button>
+          <button class="tool primary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 15l5-5 4 4 3-3 4 4"/></svg><span>View <span class="optional">and zoom</span></span></button>
+        </div>
+      </div>
+    </section>
+    <section class="story">
+      <h2><span>Today’s story</span>A neighboring galaxy revealed through the matter between us.</h2>
+      <div class="story-copy"><p>The great Andromeda Galaxy is usually photographed as a pristine island of stars. This view includes a foreground veil of glowing gas and dust from our own Milky Way, turning the familiar galaxy into a layered portrait of cosmic distance.</p><p class="credit">Image credit: Nick Fritz · Text: Keighley Rockcliffe, NASA GSFC collaborators</p></div>
+    </section>
+    <section id="archive" class="archive">
+      <div class="archive-head"><div><h2>Keep exploring</h2><p>Search the archive, jump to a date, or follow a random path through the cosmos.</p></div><a href="#">Search all 490 stories →</a></div>
+      <div class="cards">
+        <a class="card" href="#"><img src="../../../images/main/1200/apod-2026-06-02-full.webp" alt=""><span class="card-copy"><time>June 2, 2026</time><h3>The Vela Supernova Remnant</h3></span><span class="card-favorite" aria-label="Favorite">♡</span></a>
+        <a class="card" href="#"><img src="../../../images/main/1200/apod-2026-06-01-full.webp" alt=""><span class="card-copy"><time>June 1, 2026</time><h3>Saturn at Night</h3></span><span class="card-favorite" aria-label="Favorite">♡</span></a>
+        <a class="card" href="#"><img src="../../../images/main/1200/apod-2026-05-31-full.webp" alt=""><span class="card-copy"><time>May 31, 2026</time><h3>Eagle Nebula Pillars</h3></span><span class="card-favorite" aria-label="Favorite">♡</span></a>
+      </div>
+    </section>
+    <aside class="case-notes" aria-labelledby="case-notes-title">
+      <div class="case-notes-head"><div><span class="eyebrow">Case-study notes</span><h2 id="case-notes-title">The decisions behind the screen.</h2></div><p>These annotations belong to the portfolio presentation, not the everyday APOD interface. Each pairs a visible design choice with its intended benefit and a way to verify the result.</p></div>
+      <div class="case-note-grid">
+        <section class="case-note"><span class="label">Hierarchy</span><h3>The image arrives first.</h3><p><strong>Why:</strong> visitors should reach the daily photograph before navigation or explanation competes for attention. <strong>Verify:</strong> the image and title render in the initial HTML and dominate the first viewport.</p></section>
+        <section class="case-note"><span class="label">Visual system</span><h3>Dark surfaces recede.</h3><p><strong>Why:</strong> restrained chrome lets astronomical color and detail remain the brightest elements. <strong>Guardrail:</strong> text, controls, and focus indicators still meet their contrast targets.</p></section>
+        <section class="case-note"><span class="label">Performance</span><h3>Detail loads on demand.</h3><p><strong>Why:</strong> the daily view stays fast while the original-resolution image remains available. <strong>Verify:</strong> zoom media is deferred until requested and measured against the stated performance budget.</p></section>
+      </div>
+    </aside>
+  </main>
+  <footer>Independent interface concept and case study. Not affiliated with or endorsed by NASA. Imagery and text remain credited to their respective creators and sources.</footer>
+</body>
+</html>

@@ -60,5 +60,5 @@ php scripts/generate-share-images.php
 
 ## Current Technical Debt
 
-- Gallery results are still rendered by JavaScript. Future work should move result and navigation markup to PHP to align with the project's no-JavaScript-rendering rule.
+- Keep all essential content, archive results, navigation, pagination, and state-bearing controls server-rendered in PHP. JavaScript may progressively enhance existing markup for behaviors such as zoom, sharing, and optional view preferences, but the core experience must not depend on client-side rendering.
 - `assets/js/lightbox.js.deprecated` is retained temporarily while confirming no behavior depends on the old standalone lightbox script.
