@@ -42,6 +42,15 @@ jobs:
       - name: Verify video media rendering
         run: php scripts/check-video-support.php
 
+      - name: Verify APOD image and video update parsing
+        run: php scripts/check-apod-update-parser.php
+
+      - name: Verify favorite, share, and image download controls
+        run: php scripts/check-entry-tools.php
+
+      - name: Verify browser-private Favorites markup
+        run: php scripts/check-favorites-render.php
+
       - name: Verify edge-case fallbacks
         run: php scripts/check-edge-case-fallbacks.php
 

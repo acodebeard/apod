@@ -7,6 +7,12 @@ function apod_h(?string $value): string
   return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+function apod_format_date(string $date): string
+{
+  $dateObject = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+  return $dateObject instanceof DateTimeImmutable ? $dateObject->format('F j, Y') : $date;
+}
+
 /**
  * @phpstan-param ApodEntry $entry
  */

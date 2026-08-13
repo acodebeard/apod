@@ -1,20 +1,17 @@
 <?php
-$slug        = (string)($entry['slug'] ?? '');
-$titleText   = !empty($entry['title']) ? (string)$entry['title'] : 'Image';
-$escapedTitle = apod_h($titleText);
 
-// For your lightbox’s full‐size URL:
+declare(strict_types=1);
+
+$slug = (string)($entry['slug'] ?? '');
+$titleText = (string)($entry['title'] ?? 'Astronomy image');
 $fullUrl = apod_image_url_or_fallback($entry['url_full'] ?? null);
-$escapedFull = apod_h($fullUrl);
+$viewerId = 'apod-viewer-' . preg_replace('/[^a-z0-9-]+/', '-', strtolower($slug ?: $titleText));
 
-// Build a proper srcset from your url_main array
 $srcsetParts = [];
-$widths = [1200, 980, 640, 440];
-foreach ($widths as $w) {
-  // url_main was generated in your JSON rebuild
-  $url = apod_valid_image_url($entry['url_main'][$w] ?? null);
+foreach ([1200, 980, 640, 440] as $width) {
+  $url = apod_valid_image_url($entry['url_main'][$width] ?? null);
   if ($url !== null) {
-    $srcsetParts[] = apod_h($url) . " {$w}w";
+    $srcsetParts[] = apod_h($url) . ' ' . $width . 'w';
   }
 }
 
@@ -22,126 +19,61 @@ $thumbUrl = apod_valid_image_url($entry['url_thumb'] ?? null);
 if ($srcsetParts === [] && $thumbUrl !== null) {
   $srcsetParts[] = apod_h($thumbUrl) . ' 480w';
 }
-
 if ($srcsetParts === []) {
   $srcsetParts[] = apod_h(apod_fallback_image_url()) . ' 1200w';
 }
-$srcset = implode(",\n      ", $srcsetParts);
 
-// Pick a sensible <img> src—here I’m defaulting to the 640px version
-$imgSrc = apod_h(
-  apod_valid_image_url($entry['url_main'][640] ?? null)
+$imgSrc = apod_valid_image_url($entry['url_main'][1200] ?? null)
+  ?? apod_valid_image_url($entry['url_main'][980] ?? null)
+  ?? apod_valid_image_url($entry['url_main'][640] ?? null)
   ?? $thumbUrl
-  ?? apod_fallback_image_url()
-);
+  ?? apod_fallback_image_url();
+$fetchPriority = 'high';
 ?>
 
-<div class="apod-media">
+<div class="apod-media" data-apod-viewer>
   <a
-    href="#!"
-    class="lightbox-trigger"
-    data-full="<?= $escapedFull ?>"
-    data-alt="<?= $escapedTitle ?>"
-    aria-label="View full-size image of <?= $escapedTitle ?>">
+    class="apod-image-link"
+    href="<?= apod_h($fullUrl) ?>"
+    data-viewer-open
+    aria-label="View and zoom <?= apod_h($titleText) ?>"
+    aria-haspopup="dialog"
+    aria-controls="<?= apod_h($viewerId) ?>">
     <picture>
       <source
-        srcset="<?= $srcset ?>"
+        srcset="<?= implode(', ', $srcsetParts) ?>"
         type="image/webp"
         sizes="(min-width: 1200px) 1200px, 100vw">
       <img
-        src="<?= $imgSrc ?>"
-        alt="<?= $escapedTitle ?>"
+        src="<?= apod_h($imgSrc) ?>"
+        alt="<?= apod_h($titleText) ?>"
         width="1200"
         height="675"
         decoding="async"
-        aria-describedby="explanation-<?= apod_h($slug) ?>"
-        style="width:100%;height:auto;max-width:1200px;">
+        fetchpriority="<?= $fetchPriority ?>">
     </picture>
+    <span class="apod-image-action">View and zoom</span>
   </a>
+
+  <dialog
+    id="<?= apod_h($viewerId) ?>"
+    class="apod-viewer"
+    data-viewer-dialog
+    data-zoom="1"
+    aria-labelledby="<?= apod_h($viewerId) ?>-title">
+    <h2 id="<?= apod_h($viewerId) ?>-title" class="visually-hidden">View and zoom <?= apod_h($titleText) ?></h2>
+    <div class="apod-viewer-toolbar">
+      <div class="apod-viewer-zoom" role="group" aria-label="Image zoom controls">
+        <button type="button" data-viewer-zoom-out aria-label="Zoom out">−</button>
+        <button type="button" data-viewer-reset>100%</button>
+        <button type="button" data-viewer-zoom-in aria-label="Zoom in">+</button>
+      </div>
+      <a href="<?= apod_h($fullUrl) ?>" target="_blank" rel="noopener">Open original</a>
+      <button class="apod-viewer-close" type="button" data-viewer-close>Close</button>
+    </div>
+    <div class="apod-viewer-stage">
+      <img data-viewer-image alt="">
+    </div>
+    <p class="visually-hidden" data-viewer-status aria-live="polite">Zoom 100%</p>
+  </dialog>
 </div>
-
-<!-- LIGHTBOX MARKUP -->
-<div id="lightbox" class="lightbox" aria-hidden="true" role="dialog" aria-modal="true">
-  <div class="lightbox-backdrop"></div>
-  <div class="lightbox-content" role="document">
-    <button class="lightbox-close" aria-label="Close image">×</button>
-    <img id="lightbox-image" src="" alt="">
-  </div>
-</div>
-
-
-<noscript>
-  <p class="visually-hidden">JavaScript is disabled. Displaying standard image.</p>
-  <img
-    src="<?= $imgSrc ?>"
-    alt="<?= apod_h($titleText) ?>"
-    width="960"
-    height="540">
-</noscript>
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    (function() {
-      const lightbox = document.getElementById('lightbox');
-      const imgEl = document.getElementById('lightbox-image');
-      const closeBtn = lightbox.querySelector('.lightbox-close');
-      const backdrop = lightbox.querySelector('.lightbox-backdrop');
-      let lastFocused;
-
-      // open handler
-      function openLightbox(e) {
-        e.preventDefault();
-        lastFocused = document.activeElement;
-
-        const trigger = e.currentTarget;
-        imgEl.src = trigger.dataset.full;
-        imgEl.alt = trigger.dataset.alt || '';
-
-        lightbox.classList.add('open');
-        lightbox.removeAttribute('aria-hidden');
-        closeBtn.focus();
-        document.addEventListener('keydown', onKeyDown);
-        document.body.classList.add('no-scroll');
-      }
-
-      // close handler
-      function closeLightbox() {
-        lightbox.classList.remove('open');
-        lightbox.setAttribute('aria-hidden', 'true');
-        imgEl.src = '';
-        lastFocused && lastFocused.focus();
-        document.removeEventListener('keydown', onKeyDown);
-        document.body.classList.remove('no-scroll');
-      }
-
-      // handle Escape, Tab trapping
-      function onKeyDown(e) {
-        if (e.key === 'Escape') {
-          return closeLightbox();
-        }
-        if (e.key === 'Tab') {
-          // simple trap between closeBtn and image
-          const focusable = [closeBtn];
-          const first = focusable[0];
-          const last = focusable[focusable.length - 1];
-          if (e.shiftKey) { // backwards
-            if (document.activeElement === first) {
-              e.preventDefault();
-              last.focus();
-            }
-          } else { // forwards
-            if (document.activeElement === last) {
-              e.preventDefault();
-              first.focus();
-            }
-          }
-        }
-      }
-
-      // wire it all up
-      document.querySelectorAll('.lightbox-trigger')
-        .forEach(el => el.addEventListener('click', openLightbox));
-      closeBtn.addEventListener('click', closeLightbox);
-      backdrop.addEventListener('click', closeLightbox);
-    })();
-  })
-</script>

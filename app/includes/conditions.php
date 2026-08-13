@@ -1,148 +1,115 @@
 <?php
-$jsonLd = '';
 
-$metaTags = '';
-// 1) Build absolute site base (so social bots get a full URL)
-$scheme   = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-$host     = $_SERVER['HTTP_HOST'];
-$baseUrl  = "{$scheme}://{$host}";
+declare(strict_types=1);
 
-// 2) Derive the share‐image path & URL
-$date         = $entry['date'] ?? '';                     // e.g. "2025-07-27"
-$shareRelPath = APOD_BASE_PATH . "/images/share/apod-{$date}-full.webp";
-$sharePath = apod_image_url_or_fallback($shareRelPath);
-$shareUrl     = "{$baseUrl}{$sharePath}";              // absolute
+$currentEntry = is_array($entry ?? null) ? $entry : [];
+$currentPage = is_string($page ?? null) ? $page : '';
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$rawHost = is_string($_SERVER['HTTP_HOST'] ?? null) ? $_SERVER['HTTP_HOST'] : 'localhost';
+$host = preg_match('/^[a-z0-9.-]+(?::[0-9]+)?$/i', $rawHost) === 1 ? $rawHost : 'localhost';
+$requestUri = is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : APOD_BASE_PATH . '/';
+$baseUrl = $scheme . '://' . $host;
+$pageUrl = $baseUrl . $requestUri;
 
-// 3) Sanitize everything once
-$safeShareUrl = htmlspecialchars($shareUrl, ENT_QUOTES, 'UTF-8');
-$safeFullUrl = $safeShareUrl;
-$safePageUrl  = htmlspecialchars("{$baseUrl}{$_SERVER['REQUEST_URI']}", ENT_QUOTES, 'UTF-8');
-$safeTitle    = htmlspecialchars($entry['title']       ?? '', ENT_QUOTES, 'UTF-8');
-$safeDesc     = htmlspecialchars($entry['explanation'] ?? '', ENT_QUOTES, 'UTF-8');
-$mediaType = apod_media_type($entry ?? []);
-$safeVideoUrl = $mediaType === 'video' ? apod_h(apod_video_embed_url($entry ?? [])) : '';
-$dt = $date;
-//$safeFullUrl = htmlspecialchars($fullUrl, ENT_QUOTES, 'UTF-8');
+$date = (string)($currentEntry['date'] ?? '');
+$title = (string)($currentEntry['title'] ?? 'APOD, Reimagined');
+$description = (string)($currentEntry['explanation'] ?? 'Explore Astronomy Picture of the Day through an independent, accessible interface concept.');
+$mediaType = apod_media_type($currentEntry);
 
-$t = $safeTitle;
-$d = $safeDesc;
-$u = $safeShareUrl;
-$p = $safePageUrl;
+$shareRelativePath = APOD_BASE_PATH . '/images/share/apod-' . $date . '-full.webp';
+$sharePath = apod_image_url_is_usable($shareRelativePath)
+  ? $shareRelativePath
+  : apod_video_poster_url($currentEntry);
+$shareUrl = str_starts_with($sharePath, 'http') ? $sharePath : $baseUrl . $sharePath;
 
-if (isset($page)) {
-  switch ($page) {
-    case 'image':
+$jsonLd = null;
 
-      if ($mediaType === 'video') {
-        $jsonLd = <<<JSONLD
-      <script type="application/ld+json">
-      {
-        "@context":"https://schema.org",
-        "@type":"VideoObject",
-        "name":"{$t}",
-        "description":"{$d}",
-        "thumbnailUrl":["{$u}"],
-        "embedUrl":"{$safeVideoUrl}",
-        "url":"{$p}",
-        "uploadDate":"{$dt}",
-        "datePublished":"{$dt}",
-        "dateModified":"{$dt}",
-        "author":{"@type":"Organization","name":"NASA"},
-        "license":"https://apod.nasa.gov/apod/lib/ApodCopyright.php"
-      }
-      </script>
-      JSONLD;
-      } else {
-        $jsonLd = <<<JSONLD
-      <script type="application/ld+json">
-      {
-        "@context":"https://schema.org",
-        "@type":"ImageObject",
-        "name":"{$t}",
-        "description":"{$d}",
-        "contentUrl":"{$u}",
-        "url":"{$p}",
-        "datePublished":"{$dt}",
-        "dateModified":"{$dt}",
-        "author":{"@type":"Organization","name":"NASA"},
-        "license":"https://apod.nasa.gov/apod/lib/ApodCopyright.php"
-      }
-      </script>
-      JSONLD;
-      }
-      $metaTags = <<<HTML
-      <link rel="preconnect" href="https://fonts.googleapis.com">
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-      <link href="https://fonts.googleapis.com/css2?family=Domine:wght@400..700&display=swap" rel="stylesheet">
-      <meta name="description" content="{$safeDesc}">
-      <link rel="canonical" href="{$safePageUrl}">
+if ($currentPage === 'today' || $currentPage === 'image') {
+  echo '<script defer src="' . apod_asset_url('assets/js/entry-tools.js') . '"></script>';
+  $structuredType = $mediaType === 'video' ? 'VideoObject' : 'ImageObject';
+  $jsonLd = [
+    '@context' => 'https://schema.org',
+    '@type' => $structuredType,
+    'name' => $title,
+    'description' => $description,
+    'thumbnailUrl' => [$shareUrl],
+    'url' => $pageUrl,
+    'datePublished' => $date,
+    'dateModified' => $date,
+    'author' => [
+      '@type' => 'Organization',
+      'name' => 'NASA',
+    ],
+    'license' => 'https://apod.nasa.gov/apod/lib/ApodCopyright.php',
+  ];
 
-      <!-- Open Graph -->
-      <meta property="og:type"        content="article">
-      <meta property="og:title"       content="{$safeTitle}">
-      <meta property="og:description" content="{$safeDesc}">
-      <meta property="og:url"         content="{$safePageUrl}">
-      <meta property="og:image"       content="{$safeFullUrl}">
-      <meta property="og:image:alt"   content="{$safeTitle}">
-      <meta property="og:site_name"   content="APOD">
-
-      <!-- Twitter Card -->
-      <meta name="twitter:card"        content="summary_large_image">
-      <meta name="twitter:site"        content="@NASA_APOD">
-      <meta name="twitter:title"       content="{$safeTitle}">
-      <meta name="twitter:description" content="{$safeDesc}">
-      <meta name="twitter:image"       content="{$safeFullUrl}">
-      <meta name="twitter:image:alt"   content="{$safeTitle}">
-
-      <!-- Pinterest Rich Pin -->
-      <meta property="pin:description"   content="{$safeDesc}">
-      <meta property="og:image:width"    content="1200">
-      <meta property="og:image:height"   content="630">
-      HTML;
-      echo $metaTags;
-      if ($mediaType === 'video') {
-        echo '<script defer src="' . apod_asset_url('assets/js/video.min.js') . '"></script>';
-      } else {
-        echo '<link rel="stylesheet" href="' . apod_asset_url('assets/css/lightbox.min.css') . '" type="text/css">';
-      }
-      break;
-
-    case 'home':
-    case 'gallery':
-      $p = htmlspecialchars($pageUrl ?? '', ENT_QUOTES, 'UTF-8');
-      $jsonLd = <<<JSONLD
-        <script type="application/ld+json">
-        {
-          "@context":"https://schema.org",
-          "@type":"CollectionPage",
-          "name":"APOD Gallery",
-          "description":"A gallery of Astronomy Pictures of the Day",
-          "url":"{$p}"
-        }
-        </script>
-        JSONLD;
-      echo '<link rel="stylesheet" href="' . apod_asset_url('assets/css/gallery.min.css') . '" type="text/css">';
-      break;
-
-    case 'about':
-      $p = htmlspecialchars($pageUrl ?? '', ENT_QUOTES, 'UTF-8');
-      $jsonLd = <<<JSONLD
-      <script type="application/ld+json">
-      {
-        "@context":"https://schema.org",
-        "@type":"AboutPage",
-        "name":"About APOD",
-        "description":"Learn about the Astronomy Picture of the Day project and its mission.",
-        "url":"{$p}"
-      }
-      </script>
-      JSONLD;
-      break;
-
-      default:
-        break;
+  if ($mediaType === 'video') {
+    $videoUrl = apod_video_embed_url($currentEntry);
+    if ($videoUrl !== '') {
+      $jsonLd['embedUrl'] = $videoUrl;
+    }
+  } else {
+    $jsonLd['contentUrl'] = $shareUrl;
+  }
+  ?>
+  <meta name="description" content="<?= apod_h($description) ?>">
+  <link rel="canonical" href="<?= apod_h($pageUrl) ?>">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="<?= apod_h($title) ?>">
+  <meta property="og:description" content="<?= apod_h($description) ?>">
+  <meta property="og:url" content="<?= apod_h($pageUrl) ?>">
+  <meta property="og:image" content="<?= apod_h($shareUrl) ?>">
+  <meta property="og:image:alt" content="<?= apod_h($title) ?>">
+  <meta property="og:site_name" content="APOD, Reimagined">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<?= apod_h($title) ?>">
+  <meta name="twitter:description" content="<?= apod_h($description) ?>">
+  <meta name="twitter:image" content="<?= apod_h($shareUrl) ?>">
+  <meta name="twitter:image:alt" content="<?= apod_h($title) ?>">
+  <?php
+  if ($mediaType === 'video') {
+    echo '<script defer src="' . apod_asset_url('assets/js/video.min.js') . '"></script>';
+  } else {
+    echo '<script defer src="' . apod_asset_url('assets/js/viewer.js') . '"></script>';
   }
 }
 
-// Echo it (or blank if none)
-echo $jsonLd;
+if ($currentPage === 'gallery') {
+  $jsonLd = [
+    '@context' => 'https://schema.org',
+    '@type' => 'CollectionPage',
+    'name' => 'APOD Archive',
+    'description' => 'Search and browse Astronomy Pictures of the Day.',
+    'url' => $pageUrl,
+  ];
+  echo '<link rel="stylesheet" href="' . apod_asset_url('assets/css/gallery.min.css') . '" type="text/css">';
+}
+
+if ($currentPage === 'favorites') {
+  $jsonLd = [
+    '@context' => 'https://schema.org',
+    '@type' => 'CollectionPage',
+    'name' => 'Favorite APOD Entries',
+    'description' => 'APOD entries saved privately in this browser.',
+    'url' => $pageUrl,
+  ];
+  echo '<script defer src="' . apod_asset_url('assets/js/favorites.js') . '"></script>';
+}
+
+if ($currentPage === 'about') {
+  $jsonLd = [
+    '@context' => 'https://schema.org',
+    '@type' => 'AboutPage',
+    'name' => 'About APOD, Reimagined',
+    'description' => 'An independent front-end case study reimagining the Astronomy Picture of the Day experience.',
+    'url' => $pageUrl,
+  ];
+}
+
+if (is_array($jsonLd)) {
+  $encodedJsonLd = json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+  if (is_string($encodedJsonLd)) {
+    $nonceAttribute = is_string($cspNonce ?? null) ? ' nonce="' . apod_h($cspNonce) . '"' : '';
+    echo '<script type="application/ld+json"' . $nonceAttribute . '>' . $encodedJsonLd . '</script>';
+  }
+}

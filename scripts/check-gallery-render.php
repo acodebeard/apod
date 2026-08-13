@@ -19,8 +19,8 @@ if (!is_array($data) || $data === []) {
 
 $firstEntry = is_array($data[0] ?? null) ? $data[0] : [];
 $firstSlug = (string) ($firstEntry['slug'] ?? '');
-$firstThumb = (string) ($firstEntry['url_thumb'] ?? '');
-$cardCount = substr_count($html, 'class="apod-card"');
+$firstImage = apod_video_poster_url($firstEntry);
+$cardCount = substr_count($html, 'class="entry-card"');
 
 if ($cardCount < 12) {
   fwrite(STDERR, "Expected at least 12 server-rendered gallery cards, found {$cardCount}.\n");
@@ -32,18 +32,18 @@ if ($firstSlug === '' || !str_contains($html, 'href="/apod/image/' . $firstSlug 
   exit(1);
 }
 
-if ($firstThumb === '' || !str_contains($html, 'src="' . $firstThumb . '"')) {
-  fwrite(STDERR, "First gallery thumbnail was not server-rendered.\n");
+if (!str_contains($html, 'src="' . $firstImage . '"')) {
+  fwrite(STDERR, "First gallery image was not server-rendered.\n");
   exit(1);
 }
 
-if (!str_contains($html, 'width="480"') || !str_contains($html, 'height="270"')) {
-  fwrite(STDERR, "Gallery thumbnails are missing fixed dimensions.\n");
+if (!str_contains($html, 'width="640"') || !str_contains($html, 'height="360"')) {
+  fwrite(STDERR, "Gallery images are missing fixed dimensions.\n");
   exit(1);
 }
 
-if (str_contains($html, '<div id="apodGallery" class="apod-grid grid-view"></div>')) {
-  fwrite(STDERR, "Gallery container is still empty in the server response.\n");
+if (!str_contains($html, '<section class="archive-results"')) {
+  fwrite(STDERR, "Archive results container was not server-rendered.\n");
   exit(1);
 }
 

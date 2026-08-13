@@ -8,7 +8,7 @@ RewriteRule (^|/)\. - [F,L]
 RewriteRule ^(app|scripts)/ - [F,L]
 RewriteRule ^audit\.php$ - [F,L]
 RewriteRule ^(README|AGENTS)\.md$ - [F,L]
-RewriteRule ^data/(apod\.json|stopwords\.txt)$ - [F,L]
+RewriteRule ^data/ - [F,L]
 
 # Basic bot blocking. Keep before static and pretty-route short circuits.
 RewriteCond %{HTTP_USER_AGENT} libwww-perl|python-requests|wget|curl [NC]
@@ -44,7 +44,7 @@ RewriteRule ^image/([a-z0-9-]+)/?$ index.php?page=image&slug=$1 [L,QSA]
 # Optional: fallback route for bare slugs (commented out)
 # RewriteRule ^([a-z0-9-]+)/?$ index.php?page=image&slug=$1 [L,QSA]
 
-RewriteRule ^(gallery|about|random)/?$ index.php?page=$1 [L,QSA]
+RewriteRule ^(gallery|favorites|about|random)/?$ index.php?page=$1 [L,QSA]
 
 # Everything else → index.php (for routing or 404)
 RewriteRule ^.*$ index.php [L,QSA]
@@ -88,6 +88,13 @@ AddType application/json .json
 
 <IfModule mod_headers.c>
   Header append Vary Accept-Encoding
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Cross-Origin-Resource-Policy "same-site"
+  Header always set X-Frame-Options "DENY"
+  Header always unset X-Powered-By
 </IfModule>
 
 

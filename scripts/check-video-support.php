@@ -73,15 +73,16 @@ assert_iframe_has_no_src($videoHtml, 'Video iframe does not load third-party sou
 assert_contains('Load video player', $videoHtml, 'Video entries expose an activation control.');
 assert_contains('aria-expanded="false"', $videoHtml, 'Video activation control exposes collapsed state.');
 assert_contains('<iframe', $videoHtml, 'Video entries include an iframe placeholder.');
-assert_not_contains('lightbox-trigger', $videoHtml, 'Video entries do not use lightbox markup.');
+assert_not_contains('data-apod-viewer', $videoHtml, 'Video entries do not use image viewer markup.');
 
 $blockedVideoHtml = apod_render_media($blockedVideoEntry);
 assert_not_contains('<iframe', $blockedVideoHtml, 'Blocked video URLs do not render iframe placeholders.');
 assert_not_contains('javascript:alert', $blockedVideoHtml, 'Blocked video URLs are not exposed in markup.');
 
 $imageHtml = apod_render_media($imageEntry);
-assert_contains('lightbox-trigger', $imageHtml, 'Image entries retain lightbox trigger markup.');
-assert_contains('data-full="/apod/images/full/apod-2025-07-11-full.jpg"', $imageHtml, 'Image entries retain full-size image URL.');
+assert_contains('data-apod-viewer', $imageHtml, 'Image entries retain progressive image viewer markup.');
+assert_contains('href="/apod/images/full/apod-2025-07-11-full.jpg"', $imageHtml, 'Image entries retain a direct full-size image link.');
+assert_contains('aria-haspopup="dialog"', $imageHtml, 'Image entries expose the enhanced viewer relationship.');
 assert_not_contains('data-apod-video', $imageHtml, 'Image entries do not render video wrappers.');
 
 fwrite(STDOUT, "Video support check passed.\n");

@@ -8,7 +8,10 @@ $localDataFile = $root . '/data/apod.local.json';
 $basePath = '/apod';
 $sourceBase = 'https://apod.nasa.gov/apod/';
 
-$options = getopt('', ['start::', 'end::', 'replace']);
+$options = getopt('', ['start:', 'end:', 'retention-years:', 'replace', 'fill-gaps', 'dry-run']);
+
+const APOD_DEFAULT_RETENTION_YEARS = 3;
+const APOD_MAX_RETENTION_YEARS = 10;
 
 /**
  * @return list<array<string, mixed>>
@@ -49,6 +52,11 @@ function apod_absolute_url(string $url, string $base): string
 {
   if (preg_match('/^https?:\/\//i', $url) === 1) {
     return $url;
+  }
+
+  if (str_starts_with($url, '//')) {
+    $scheme = (string)(parse_url($base, PHP_URL_SCHEME) ?? 'https');
+    return $scheme . ':' . $url;
   }
 
   $baseDir = preg_replace('/\/[^\/]*$/', '/', $base) ?? $base;
@@ -143,7 +151,7 @@ function apod_concepts(string $title, string $explanation): array
 }
 
 /**
- * @return array{date: string, title: string, explanation: string, copyright: string, hdurl: string, url: string}|null
+ * @return array{date: string, title: string, explanation: string, copyright: string, media_type: string, hdurl: string, url: string, thumbnail_url: string}|null
  */
 function apod_parse_page(string $html, string $date, string $pageUrl): ?array
 {
@@ -165,30 +173,69 @@ function apod_parse_page(string $html, string $date, string $pageUrl): ?array
   $dom->loadHTML('<?xml encoding="UTF-8">' . $html);
   libxml_clear_errors();
 
-  $imageSrc = '';
-  $fullHref = '';
-  foreach ($dom->getElementsByTagName('img') as $img) {
-    $src = (string)$img->getAttribute('src');
-    if (preg_match('/(?:^|\/)image\/.+\.(?:jpe?g|png|webp|gif|tiff?)(?:\?.*)?$/i', $src) !== 1) {
-      continue;
+  $videoUrl = '';
+  $thumbnailUrl = '';
+  foreach ($dom->getElementsByTagName('iframe') as $iframe) {
+    $candidate = apod_supported_video_url((string)$iframe->getAttribute('src'), $pageUrl);
+    if ($candidate !== '') {
+      $videoUrl = $candidate;
+      break;
     }
-
-    $imageSrc = apod_absolute_url($src, $pageUrl);
-    $node = $img->parentNode;
-    while ($node instanceof DOMNode) {
-      if ($node instanceof DOMElement && strtolower($node->tagName) === 'a') {
-        $href = (string)$node->getAttribute('href');
-        if (preg_match('/\.(?:jpe?g|png|webp|gif|tiff?)(?:\?.*)?$/i', $href) === 1) {
-          $fullHref = apod_absolute_url($href, $pageUrl);
-        }
-        break;
-      }
-      $node = $node->parentNode;
-    }
-    break;
   }
 
-  if ($imageSrc === '') {
+  if ($videoUrl === '') {
+    foreach ($dom->getElementsByTagName('video') as $video) {
+      $poster = (string)$video->getAttribute('poster');
+      if ($poster !== '') {
+        $thumbnailUrl = apod_absolute_url($poster, $pageUrl);
+      }
+
+      $candidate = apod_supported_video_url((string)$video->getAttribute('src'), $pageUrl);
+      if ($candidate !== '') {
+        $videoUrl = $candidate;
+        break;
+      }
+
+      foreach ($video->getElementsByTagName('source') as $source) {
+        $candidate = apod_supported_video_url((string)$source->getAttribute('src'), $pageUrl);
+        if ($candidate !== '') {
+          $videoUrl = $candidate;
+          break 2;
+        }
+      }
+    }
+  }
+
+  if ($thumbnailUrl === '' && $videoUrl !== '') {
+    $thumbnailUrl = apod_youtube_thumbnail_url($videoUrl);
+  }
+
+  $imageSrc = '';
+  $fullHref = '';
+  if ($videoUrl === '') {
+    foreach ($dom->getElementsByTagName('img') as $img) {
+      $src = (string)$img->getAttribute('src');
+      if (preg_match('/(?:^|\/)image\/.+\.(?:jpe?g|png|webp|gif|tiff?)(?:\?.*)?$/i', $src) !== 1) {
+        continue;
+      }
+
+      $imageSrc = apod_absolute_url($src, $pageUrl);
+      $node = $img->parentNode;
+      while ($node instanceof DOMNode) {
+        if ($node instanceof DOMElement && strtolower($node->tagName) === 'a') {
+          $href = (string)$node->getAttribute('href');
+          if (preg_match('/\.(?:jpe?g|png|webp|gif|tiff?)(?:\?.*)?$/i', $href) === 1) {
+            $fullHref = apod_absolute_url($href, $pageUrl);
+          }
+          break;
+        }
+        $node = $node->parentNode;
+      }
+      break;
+    }
+  }
+
+  if ($imageSrc === '' && $videoUrl === '') {
     return null;
   }
 
@@ -201,7 +248,7 @@ function apod_parse_page(string $html, string $date, string $pageUrl): ?array
   }
 
   $credit = '';
-  if (preg_match('/<b>\s*(?:Image|Illustration|Composite)?\s*Credit\b.*?<\/b>(.*?)(?:<\/center>|<p\s*>)/isu', $html, $match) === 1) {
+  if (preg_match('/<b>\s*(?:Image|Video|Illustration|Composite)?\s*Credit\b.*?<\/b>(.*?)(?:<\/center>|<p\s*>)/isu', $html, $match) === 1) {
     $credit = apod_clean_text($match[1]);
   }
 
@@ -215,9 +262,55 @@ function apod_parse_page(string $html, string $date, string $pageUrl): ?array
     'title' => $title,
     'explanation' => $explanation,
     'copyright' => $credit,
-    'hdurl' => $fullHref,
-    'url' => $imageSrc,
+    'media_type' => $videoUrl !== '' ? 'video' : 'image',
+    'hdurl' => $videoUrl !== '' ? $videoUrl : $fullHref,
+    'url' => $videoUrl !== '' ? $videoUrl : $imageSrc,
+    'thumbnail_url' => $thumbnailUrl,
   ];
+}
+
+function apod_supported_video_url(string $url, string $pageUrl): string
+{
+  if ($url === '') {
+    return '';
+  }
+
+  $absoluteUrl = apod_absolute_url($url, $pageUrl);
+  $parts = parse_url($absoluteUrl);
+  $scheme = strtolower((string)($parts['scheme'] ?? ''));
+  $host = strtolower((string)($parts['host'] ?? ''));
+  $path = strtolower((string)($parts['path'] ?? ''));
+
+  if ($scheme !== 'https') {
+    return '';
+  }
+
+  if (in_array($host, ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com', 'player.vimeo.com'], true)) {
+    return $absoluteUrl;
+  }
+
+  if ($host === 'apod.nasa.gov' && preg_match('/\.(?:mp4|webm|ogv)$/', $path) === 1) {
+    return $absoluteUrl;
+  }
+
+  return '';
+}
+
+function apod_youtube_thumbnail_url(string $url): string
+{
+  $parts = parse_url($url);
+  $host = strtolower((string)($parts['host'] ?? ''));
+  $path = (string)($parts['path'] ?? '');
+
+  if (!in_array($host, ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com'], true)) {
+    return '';
+  }
+
+  if (preg_match('#/embed/([a-zA-Z0-9_-]+)#', $path, $match) !== 1) {
+    return '';
+  }
+
+  return 'https://img.youtube.com/vi/' . $match[1] . '/hqdefault.jpg';
 }
 
 function apod_local_full_path(string $date, string $url): string
@@ -284,6 +377,26 @@ function apod_next_day(string $date): string
   return (new DateTimeImmutable($date))->modify('+1 day')->format('Y-m-d');
 }
 
+function apod_is_valid_date(string $date): bool
+{
+  $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+  return $parsed instanceof DateTimeImmutable && $parsed->format('Y-m-d') === $date;
+}
+
+function apod_retention_cutoff(string $endDate, int $retentionYears): string
+{
+  return (new DateTimeImmutable($endDate))
+    ->modify("-{$retentionYears} years")
+    ->modify('+1 day')
+    ->format('Y-m-d');
+}
+
+function apod_current_publication_date(): string
+{
+  return (new DateTimeImmutable('now', new DateTimeZone('America/New_York')))->format('Y-m-d');
+}
+
 function apod_page_name(string $date): string
 {
   return 'ap' . (new DateTimeImmutable($date))->format('ymd') . '.html';
@@ -299,24 +412,80 @@ function apod_date_range(string $start, string $end): Generator
   }
 }
 
+if (defined('APOD_UPDATER_LIBRARY_ONLY')) {
+  return;
+}
+
 $rawEntries = apod_read_json_array($rawDataFile);
 $localEntries = apod_read_json_array($localDataFile);
 $existingDates = array_fill_keys(array_column($localEntries, 'date'), true);
 
-$latestLocalDate = max(array_keys($existingDates));
-$startDate = isset($options['start']) ? (string)$options['start'] : apod_next_day($latestLocalDate);
-$endDate = isset($options['end']) ? (string)$options['end'] : date('Y-m-d');
+$latestLocalDate = $existingDates !== [] ? max(array_keys($existingDates)) : '';
+$earliestLocalDate = $existingDates !== [] ? min(array_keys($existingDates)) : '';
+$fillGaps = isset($options['fill-gaps']);
+$defaultStartDate = $fillGaps ? $earliestLocalDate : apod_next_day($latestLocalDate);
+$startDate = isset($options['start']) ? (string)$options['start'] : $defaultStartDate;
+$endDate = isset($options['end']) ? (string)$options['end'] : apod_current_publication_date();
+$retentionYears = isset($options['retention-years']) ? (int)$options['retention-years'] : APOD_DEFAULT_RETENTION_YEARS;
 $replaceExisting = isset($options['replace']);
+$dryRun = isset($options['dry-run']);
+
+if ($latestLocalDate === '') {
+  fwrite(STDERR, "The local APOD dataset is empty. Supply an explicit --start=YYYY-MM-DD date.\n");
+  exit(1);
+}
+
+if (!apod_is_valid_date($startDate) || !apod_is_valid_date($endDate)) {
+  fwrite(STDERR, "Dates must use the YYYY-MM-DD format and represent real calendar dates.\n");
+  exit(1);
+}
+
+if ($retentionYears < 1 || $retentionYears > APOD_MAX_RETENTION_YEARS) {
+  fwrite(STDERR, 'Retention must be between 1 and ' . APOD_MAX_RETENTION_YEARS . " years.\n");
+  exit(1);
+}
+
+if ($startDate > $endDate) {
+  if ($dryRun) {
+    fwrite(STDOUT, "Local APOD data is already current through {$latestLocalDate}.\n");
+    exit(0);
+  }
+  $startDate = apod_next_day($endDate);
+}
+
+$retentionCutoff = apod_retention_cutoff($endDate, $retentionYears);
+if ($startDate < $retentionCutoff) {
+  fwrite(STDOUT, "Limiting the requested start date to the {$retentionYears}-year cutoff: {$retentionCutoff}.\n");
+  $startDate = $retentionCutoff;
+}
+
+$candidateDates = $startDate <= $endDate
+  ? iterator_to_array(apod_date_range($startDate, $endDate))
+  : [];
+$datesToFetch = array_values(array_filter(
+  $candidateDates,
+  static fn(string $date): bool => $replaceExisting || !isset($existingDates[$date])
+));
+
+if ($dryRun) {
+  $retainedCount = count(array_filter(
+    $localEntries,
+    static fn(array $entry): bool => (string)($entry['date'] ?? '') >= $retentionCutoff
+  ));
+  fwrite(STDOUT, "APOD update plan (no files changed)\n");
+  fwrite(STDOUT, "  archive window: {$retentionCutoff} through {$endDate} ({$retentionYears} years)\n");
+  fwrite(STDOUT, '  existing entries retained: ' . $retainedCount . "\n");
+  fwrite(STDOUT, '  dates to inspect: ' . count($datesToFetch) . "\n");
+  fwrite(STDOUT, "  media policy: images use a full original plus 440, 640, 980, and 1200 pixel WebP derivatives\n");
+  fwrite(STDOUT, "  video policy: click-to-load player with a localized poster when available\n");
+  exit(0);
+}
+
 $replaceDates = $replaceExisting ? array_fill_keys(iterator_to_array(apod_date_range($startDate, $endDate)), true) : [];
 $existingSlugs = array_fill_keys(array_filter(array_map(
   static fn(array $entry): string => isset($replaceDates[(string)($entry['date'] ?? '')]) ? '' : (string)($entry['slug'] ?? ''),
   $localEntries
 )), true);
-
-if ($startDate > $endDate) {
-  fwrite(STDOUT, "Local APOD data is already current through {$latestLocalDate}.\n");
-  exit(0);
-}
 
 $newRaw = [];
 $newLocal = [];
@@ -333,7 +502,7 @@ foreach (apod_date_range($startDate, $endDate) as $date) {
   $parsed = apod_parse_page($html, $date, $pageUrl);
   if ($parsed === null) {
     $skipped[] = $date;
-    fwrite(STDOUT, "  skipped non-image APOD\n");
+    fwrite(STDOUT, "  skipped unsupported APOD media\n");
     continue;
   }
 
@@ -345,29 +514,42 @@ foreach (apod_date_range($startDate, $endDate) as $date) {
   }
   $existingSlugs[$slug] = true;
 
-  $fullRelPath = apod_local_full_path($date, $parsed['hdurl']);
-  $fullAbsPath = $root . '/' . $fullRelPath;
-  apod_download_file($parsed['hdurl'], $fullAbsPath);
-
+  $mediaType = $parsed['media_type'];
   $mainRelPaths = [];
-  foreach ([1200, 980, 640, 440] as $width) {
-    $rel = "images/main/{$width}/apod-{$date}-full.webp";
-    apod_convert_image($fullAbsPath, $root . '/' . $rel, $width, 82);
-    $mainRelPaths[(string)$width] = $basePath . '/' . $rel;
-  }
+  $fullRelPath = '';
+  $thumbRel = '';
+  $posterSource = $mediaType === 'video' ? $parsed['thumbnail_url'] : $parsed['hdurl'];
+  $mediaSuffix = $mediaType === 'video' ? 'poster' : 'full';
 
-  $thumbRel = "thumbs/{$date}.webp";
-  apod_convert_image($fullAbsPath, $root . '/' . $thumbRel, 480, 78);
+  if ($posterSource !== '') {
+    $fullRelPath = apod_local_full_path($date, $posterSource);
+    if ($mediaType === 'video') {
+      $fullRelPath = str_replace('-full.', '-poster.', $fullRelPath);
+    }
+    $fullAbsPath = $root . '/' . $fullRelPath;
+    apod_download_file($posterSource, $fullAbsPath);
+
+    foreach ([1200, 980, 640, 440] as $width) {
+      $rel = "images/main/{$width}/apod-{$date}-{$mediaSuffix}.webp";
+      apod_convert_image($fullAbsPath, $root . '/' . $rel, $width, 82);
+      $mainRelPaths[(string)$width] = $basePath . '/' . $rel;
+    }
+
+    $thumbRel = "thumbs/{$date}.webp";
+    apod_convert_image($fullAbsPath, $root . '/' . $thumbRel, 480, 78);
+  }
 
   $raw = [
     'copyright' => $parsed['copyright'],
     'date' => $date,
     'explanation' => $parsed['explanation'],
     'hdurl' => $parsed['hdurl'],
-    'media_type' => 'image',
+    'media_type' => $mediaType,
     'service_version' => 'v1',
     'title' => $parsed['title'],
     'url' => $parsed['url'],
+    'thumbnail_url' => $parsed['thumbnail_url'],
+    'source_url' => $pageUrl,
     'concepts' => $concepts,
   ];
 
@@ -375,15 +557,28 @@ foreach (apod_date_range($startDate, $endDate) as $date) {
     'copyright' => $parsed['copyright'],
     'date' => $date,
     'explanation' => $parsed['explanation'],
-    'media_type' => 'image',
+    'media_type' => $mediaType,
     'service_version' => 'v1',
     'title' => $parsed['title'],
     'concepts' => $concepts,
     'slug' => $slug,
-    'url_full' => $basePath . '/' . $fullRelPath,
-    'url_thumb' => $basePath . '/' . $thumbRel,
-    'url_main' => $mainRelPaths,
+    'source_url' => $pageUrl,
   ];
+
+  if ($mediaType === 'video') {
+    $local['url'] = $parsed['url'];
+    $local['url_video'] = $parsed['url'];
+    $local['thumbnail_url'] = $parsed['thumbnail_url'];
+  } else {
+    $local['url_full'] = $basePath . '/' . $fullRelPath;
+  }
+
+  if ($thumbRel !== '') {
+    $local['url_thumb'] = $basePath . '/' . $thumbRel;
+  }
+  if ($mainRelPaths !== []) {
+    $local['url_main'] = $mainRelPaths;
+  }
 
   $newRaw[] = $raw;
   $newLocal[] = $local;
@@ -403,6 +598,14 @@ if ($replaceExisting && $newDates !== []) {
 
 $rawEntries = array_merge($newRaw, $rawEntries);
 $localEntries = array_merge($newLocal, $localEntries);
+$rawEntries = array_values(array_filter(
+  $rawEntries,
+  static fn(array $entry): bool => (string)($entry['date'] ?? '') >= $retentionCutoff
+));
+$localEntries = array_values(array_filter(
+  $localEntries,
+  static fn(array $entry): bool => (string)($entry['date'] ?? '') >= $retentionCutoff
+));
 $sortDescending = static function (array $left, array $right): int {
   return strcmp((string)$right['date'], (string)$left['date']);
 };
@@ -412,7 +615,9 @@ usort($localEntries, $sortDescending);
 file_put_contents($rawDataFile, json_encode($rawEntries, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
 file_put_contents($localDataFile, json_encode($localEntries, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
 
-fwrite(STDOUT, "Added " . count($newLocal) . " image APOD entries from {$startDate} through {$endDate}.\n");
+fwrite(STDOUT, "Added " . count($newLocal) . " APOD entries from {$startDate} through {$endDate}.\n");
+fwrite(STDOUT, "Retained metadata from {$retentionCutoff} forward ({$retentionYears}-year rolling window).\n");
+fwrite(STDOUT, "Generated media outside the metadata window is not deleted automatically.\n");
 if ($skipped !== []) {
-  fwrite(STDOUT, "Skipped non-image dates: " . implode(', ', $skipped) . "\n");
+  fwrite(STDOUT, "Skipped unsupported media dates: " . implode(', ', $skipped) . "\n");
 }

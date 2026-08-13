@@ -109,7 +109,7 @@ $galleryHtml = render_fixture_gallery();
 assert_contains_edge($fallbackUrl, $galleryHtml, 'Gallery cards with missing thumbnails should render the fallback image.');
 assert_not_contains_edge('/apod/tests/fixtures/missing-thumb.webp', $galleryHtml, 'Gallery should not emit missing thumbnail URLs.');
 assert_not_contains_edge('/apod/tests/fixtures/broken-image.webp', $galleryHtml, 'Gallery should not emit corrupt thumbnail URLs.');
-assert_contains_edge('media-badge-video', $galleryHtml, 'Gallery should retain video badges for video fixtures.');
+assert_contains_edge('media-label', $galleryHtml, 'Gallery should retain video labels for video fixtures.');
 
 $notFoundHtml = render_fixture_404_route();
 assert_contains_edge('class="message"', $notFoundHtml, 'Invalid image slugs should render the custom 404 page.');

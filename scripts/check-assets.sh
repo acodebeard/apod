@@ -6,6 +6,9 @@ js_files=(
   assets/js/apod.min.js
   assets/js/video.js
   assets/js/video.min.js
+  assets/js/viewer.js
+  assets/js/entry-tools.js
+  assets/js/favorites.js
 )
 
 for file in "${js_files[@]}"; do

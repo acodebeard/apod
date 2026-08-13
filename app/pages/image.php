@@ -1,276 +1,88 @@
 <?php
 
-$apodData = is_array($apodData ?? null) ? $apodData : [];
-$slug = $_GET['slug'] ?? '';
+declare(strict_types=1);
 
+$apodData = is_array($apodData ?? null) ? $apodData : [];
+$currentEntry = is_array($entry ?? null) ? $entry : [];
+$currentSlug = (string)($currentEntry['slug'] ?? '');
 $currentIndex = null;
-foreach ($apodData as $i => $item) {
-  if (($item['slug'] ?? '') === $slug) {
-    $entry = $item;
-    $currentIndex = $i;
+
+foreach ($apodData as $index => $item) {
+  if (($item['slug'] ?? '') === $currentSlug) {
+    $currentIndex = $index;
     break;
   }
 }
 
-if ($currentIndex === null || empty($entry)) {
-  echo '<p>Image not found.</p>';
+if ($currentIndex === null || $currentEntry === []) {
+  echo '<section class="empty-state"><h1>Image not found.</h1><p>Return to the archive to continue exploring.</p></section>';
   return;
 }
 
-$title = (string)($entry['title'] ?? 'Untitled');
-$date = (string)($entry['date'] ?? '');
-$credit = $entry['credit'] ?? $entry['copyright'] ?? 'NASA / APOD';
-$explanation = nl2br(apod_h((string)($entry['explanation'] ?? '')));
-$total        = count($apodData);
+$title = (string)($currentEntry['title'] ?? 'Untitled');
+$date = (string)($currentEntry['date'] ?? '');
+$credit = (string)($currentEntry['credit'] ?? $currentEntry['copyright'] ?? 'NASA / APOD');
+$explanation = (string)($currentEntry['explanation'] ?? '');
+$mediaType = apod_media_type($currentEntry);
+$totalEntries = count($apodData);
 
-// ‣ PREVIOUS (wraps around to index 0 after the last)
-$prevIndex = ($currentIndex + 1) % $total;
-$prevItem  = $apodData[$prevIndex];
-// guard against missing title
-$prevTitle = $prevItem['title'] ?? 'Untitled';
-$prevSlug  = $prevItem['slug'] ?? slugify((string)$prevTitle);
+$olderEntry = $currentIndex + 1 < $totalEntries ? $apodData[$currentIndex + 1] : null;
+$newerEntry = $currentIndex > 0 ? $apodData[$currentIndex - 1] : null;
 
-// ‣ NEXT (only if we’re not already at 0)
-if ($currentIndex > 0) {
-  $nextIndex = $currentIndex - 1;
-  $nextItem  = $apodData[$nextIndex];
-  $nextTitle = $nextItem['title'] ?? 'Untitled';
-  $nextSlug  = $nextItem['slug'] ?? slugify((string)$nextTitle);
-} else {
-  // first image → no real “next” link
-  $nextSlug  = null;
-  $nextTitle = 'Something Cool';
-}
+$formattedDate = apod_format_date($date);
 
-
-$escapedTitle  = apod_h($title);
-$mediaType = apod_media_type($entry);
-$fullUrl = $mediaType === 'video' ? apod_video_embed_url($entry) : (apod_valid_image_url($entry['url_full'] ?? null) ?? '');
-$escapedFull = apod_h($fullUrl);
-$escapedEntrySlug = htmlspecialchars((string)($entry['slug'] ?? ''), ENT_QUOTES, 'UTF-8');
-
-function slugify(string $text): string
-{
-  $text = strtolower($text);
-  $text = preg_replace('/[^\w\s-]/', '', $text);
-  $text = preg_replace('/\s+/', '-', $text);
-  $text = preg_replace('/-+/', '-', $text);
-  return $text;
-}
+$originalUrl = $mediaType === 'video'
+  ? apod_video_embed_url($currentEntry)
+  : (apod_valid_image_url($currentEntry['url_full'] ?? null) ?? '');
 ?>
 
-<figure class="apod-article">
-  <div class="flex-1 apod-image-block">
-    <?= apod_render_media($entry) ?>
-  </div>
+<article class="detail-layout">
+  <section class="detail-media" aria-label="<?= $mediaType === 'video' ? 'Astronomy video' : 'Astronomy image' ?>">
+    <?= apod_render_media($currentEntry) ?>
+  </section>
 
-  <!-- Caption and Explanation -->
-  <figcaption class="width-2-5 width-1-1-medium break apod-caption flex flex-column">
+  <section class="detail-panel" aria-labelledby="entry-title">
+    <div class="detail-story">
+      <p class="eyebrow"><time datetime="<?= apod_h($date) ?>"><?= apod_h($formattedDate) ?></time> · Picture of the day</p>
+      <h1 id="entry-title"><?= apod_h($title) ?></h1>
 
-    <nav class="image-nav margin-top-small margin-bottom-medium" aria-label="Image navigation">
-      <ul class="image-nav-list flex width-1-1 flex-middle list-reset">
-        <li class="image-nav-item" role="none">
-          <a class="image-nav-item-link image-item-nav-link-previous" aria-label="Previous image: <?= htmlspecialchars($prevTitle, ENT_QUOTES, 'UTF-8') ?>" rel="prev" href="/apod/image/<?= htmlspecialchars($prevSlug, ENT_QUOTES, 'UTF-8') ?>">
-            <span class="image-nav-item-link-label">Previous:</span>
-            <span class="show-at-medium"><?= htmlspecialchars($prevTitle, ENT_QUOTES, 'UTF-8') ?></span>
-          </a>
-        </li>
-        <li class="image-nav-item" role="none">
-          <?php if ($nextSlug): ?>
-            <a class="image-nav-item-link image-item-nav-link-next" aria-label="Next Image: <?= htmlspecialchars($nextTitle, ENT_QUOTES, 'UTF-8') ?>" rel="next" href="/apod/image/<?= htmlspecialchars($nextSlug, ENT_QUOTES, 'UTF-8') ?>">
-              <span class="image-nav-item-link-label">Next:</span>
-              <span class="show-at-medium"><?= htmlspecialchars($nextTitle, ENT_QUOTES, 'UTF-8') ?></span>
-            </a>
-          <?php else: ?>
-            <span class="image-nav-item-link-label">Tomorrow’s Image:</span>
-            <span><?= htmlspecialchars($nextTitle, ENT_QUOTES, 'UTF-8') ?></span>
-          <?php endif; ?>
-        </li>
-      </ul>
+      <?php
+      $toolEntry = $currentEntry;
+      $toolContext = 'detail';
+      include APOD_APP . '/partials/entry-tools.php';
+      ?>
+
+      <p class="detail-explanation"><?= apod_h($explanation) ?></p>
+      <p class="entry-credit"><?= $mediaType === 'video' ? 'Video' : 'Image' ?> credit: <?= apod_h($credit) ?></p>
+
+      <?php if ($mediaType === 'video' && $originalUrl !== ''): ?>
+        <a class="button detail-original" href="<?= apod_h($originalUrl) ?>" target="_blank" rel="noopener">
+          Open original video
+        </a>
+      <?php endif; ?>
+    </div>
+
+    <nav class="detail-navigation" aria-label="Daily image navigation">
+      <?php if (is_array($olderEntry)): ?>
+        <a rel="prev" href="<?= APOD_BASE_PATH ?>/image/<?= rawurlencode((string)($olderEntry['slug'] ?? '')) ?>">
+          <span>← Previous</span>
+          <strong><?= apod_h((string)($olderEntry['title'] ?? 'Earlier discovery')) ?></strong>
+        </a>
+      <?php else: ?>
+        <span></span>
+      <?php endif; ?>
+
+      <?php if (is_array($newerEntry)): ?>
+        <a rel="next" href="<?= APOD_BASE_PATH ?>/image/<?= rawurlencode((string)($newerEntry['slug'] ?? '')) ?>">
+          <span>Next →</span>
+          <strong><?= apod_h((string)($newerEntry['title'] ?? 'Newer discovery')) ?></strong>
+        </a>
+      <?php else: ?>
+        <a href="<?= APOD_BASE_PATH ?>/">
+          <span>Latest</span>
+          <strong>Today’s discovery</strong>
+        </a>
+      <?php endif; ?>
     </nav>
-
-    <header class="apod-caption-header">
-      <h2><?= htmlspecialchars($title) ?></h2>
-      <time class="apod-date" datetime="<?= htmlspecialchars($date) ?>">
-        <?= htmlspecialchars($date) ?>
-      </time>
-    </header>
-
-    <section id="explanation-<?= $escapedEntrySlug ?>" class="apod-explanation">
-      <?= $explanation ?>
-    </section>
-
-    <footer class="position-relative flex-1 apod-credit">
-      <small>
-        <?= $mediaType === 'video' ? 'Video' : 'Image' ?> Credit &amp; Copyright: <?= apod_h((string)$credit) ?>
-      </small>
-
-      <div class="image-tools">
-        <?php if ($mediaType === 'image' && $escapedFull !== ''): ?>
-          <a href="<?= $escapedFull ?>"
-            download
-            class="button download-button"
-            aria-label="Download full-size original image">
-            Download Original
-          </a>
-        <?php elseif ($mediaType === 'video' && $escapedFull !== ''): ?>
-          <a href="<?= $escapedFull ?>"
-            target="_blank"
-            rel="noopener"
-            class="button download-button"
-            aria-label="Open video source">
-            Open Video
-          </a>
-        <?php endif; ?>
-
-        <div class="image-share position-relative" style="display: none;" hidden>
-          <button
-            id="share-btn"
-            class="button button-share position-relative download-button"
-            type="button"
-            aria-controls="share-icons"
-            aria-expanded="false">
-            Share
-          </button>
-
-          <div
-            id="share-icons"
-            class="image-share-icons"
-            role="region"
-            aria-label="Share this image">
-            <ul class="share-list flex flex-middle list-reset">
-              <li><a href="https://twitter.com/intent/tweet?url=PAGE_URL" target="_blank">X</a></li>
-              <li><a href="https://www.facebook.com/sharer/sharer.php?u=PAGE_URL" target="_blank">Facebook</a></li>
-              <li><a href="https://www.linkedin.com/sharing/share-offsite/?url=PAGE_URL" target="_blank">LinkedIn</a></li>
-              <!-- add more links/icons as desired -->
-            </ul>
-          </div>
-        </div>
-
-
-        <div class="uk-margin-top" hidden>
-          <a href="index.php" class="uk-button uk-button-text">← Back to Gallery</a>
-        </div>
-      </div>
-    </footer>
-  </figcaption>
-  <!-- Optional navigation footer or back link -->
-
-</figure>
-
-
-<script>
-  (function() {
-    const btn = document.getElementById('share-btn');
-    const panel = document.getElementById('share-icons');
-    let openScrollY = null; // “where” we were when we opened
-
-    btn.addEventListener('click', () => {
-      const expanded = btn.getAttribute('aria-expanded') === 'true';
-
-      if (!expanded) {
-        // ---- Opening ----
-        btn.setAttribute('aria-expanded', 'true');
-        panel.classList.add('open');
-        panel.querySelector('a')?.focus();
-
-        openScrollY = window.scrollY; // capture start
-      } else {
-        // ---- Closing ----
-        btn.setAttribute('aria-expanded', 'false');
-        panel.classList.remove('open');
-        openScrollY = null;
-      }
-    });
-
-    // close on outside click
-    document.addEventListener('click', (e) => {
-      if (panel.classList.contains('open') &&
-        !btn.contains(e.target) &&
-        !panel.contains(e.target)
-      ) {
-        btn.setAttribute('aria-expanded', 'false');
-        panel.classList.remove('open');
-        openScrollY = null;
-      }
-    });
-
-    // close on scroll > 80px from open position
-    document.addEventListener('scroll', () => {
-      if (
-        openScrollY !== null && // only if we’re open
-        Math.abs(window.scrollY - openScrollY) > 80 // moved more than 80px
-      ) {
-        btn.setAttribute('aria-expanded', 'false');
-        panel.classList.remove('open');
-        openScrollY = null;
-      }
-    }, {
-      passive: true
-    });
-
-    // close on Escape
-    panel.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        btn.setAttribute('aria-expanded', 'false');
-        panel.classList.remove('open');
-        btn.focus();
-        openScrollY = null;
-      }
-    });
-  })();
-</script>
-
-
-<script>
-  (function() {
-    // Grab the link elements
-    const prevLink = document.querySelector('.image-nav-item:first-child a');
-    const nextLink = document.querySelector('.image-nav-item:last-child a');
-
-    // Swipe detection vars
-    let xDown = null;
-    let yDown = null;
-    const threshold = 50; // px required to count as a swipe
-
-    function handleTouchStart(evt) {
-      const first = evt.touches[0];
-      xDown = first.clientX;
-      yDown = first.clientY;
-    }
-
-    function handleTouchEnd(evt) {
-      if (xDown === null || yDown === null) return;
-
-      const last = evt.changedTouches[0];
-      const xUp = last.clientX;
-      const yUp = last.clientY;
-
-      const xDiff = xDown - xUp;
-      const yDiff = yDown - yUp;
-
-      // only consider mostly‑horizontal swipes
-      if (Math.abs(xDiff) > Math.abs(yDiff) && Math.abs(xDiff) > threshold) {
-        if (xDiff > 0) {
-          // swipe left → next
-          if (nextLink) {
-            window.location = nextLink.href;
-          }
-        } else {
-          // swipe right → prev
-          if (prevLink) {
-            window.location = prevLink.href;
-          }
-        }
-      }
-
-      // reset
-      xDown = null;
-      yDown = null;
-    }
-
-    // Attach to the entire document (or scope to your image container)
-    document.addEventListener('touchstart', handleTouchStart, false);
-    document.addEventListener('touchend', handleTouchEnd, false);
-  })();
-</script>
+  </section>
+</article>
