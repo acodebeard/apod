@@ -2,12 +2,12 @@
 
 A PHP recreation of NASA's Astronomy Picture of the Day experience, focused on accessibility, readable server-rendered pages, and a lightweight no-database architecture.
 
-Live site: `https://alanfullbeard.com/apod`
+Live site: `https://alanfullbeard.com/apod/`
 
 ## Project Priorities
 
 - Accessible browsing for keyboard, screen reader, low-vision, zoomed-layout, and reduced-motion users.
-- Simple deployment under `/apod` on Apache/PHP.
+- Portable deployment under `/apod` locally and in production, with support for an Apache/PHP host root.
 - No database dependency; APOD metadata is read from JSON.
 - Source-only repository. Generated APOD media is intentionally not tracked.
 
@@ -20,7 +20,7 @@ Live site: `https://alanfullbeard.com/apod`
 │   ├── pages/        # route-level page views
 │   └── partials/     # header, footer, and shared layout fragments
 ├── assets/
-│   ├── css/          # source and minified stylesheets
+│   ├── css/          # consolidated public stylesheet and legacy sources
 │   └── js/           # source and minified scripts
 ├── data/             # APOD JSON metadata and content helpers
 ├── scripts/          # local maintenance utilities
@@ -34,7 +34,17 @@ Live site: `https://alanfullbeard.com/apod`
 
 Place the project at `/opt/lampp/htdocs/apod` or another Apache document path that serves it at `/apod`.
 
+The front controller detects its public base path automatically. `APOD_BASE_PATH` may be set explicitly by the server when detection is not appropriate; `/` selects a host-root deployment.
+
+All public routes load two non-overlapping stylesheets: `assets/css/critical.min.css` contains only the active `@font-face` declarations, and `assets/css/refined.min.css` contains the interface rules. Edit their unminified counterparts, then regenerate the public files with `cleancss -o assets/css/critical.min.css assets/css/critical.css` and `cleancss -o assets/css/refined.min.css assets/css/refined.css`. The other CSS files remain unreferenced legacy sources and must not be added back to the public cascade.
+
 Set `APOD_DEBUG=1` only in local development to render friendly PHP errors. Production should leave `APOD_DEBUG` unset or set to `0` so errors are logged server-side instead of displayed.
+
+The WAVE browser extension creates a Trusted Types policy named `forceInner`
+and writes plain strings to DOM sinks while building its sidebar. When both the
+request host and client address are loopback values, APOD permits that policy
+and omits `require-trusted-types-for` for the local audit response. Production
+continues enforcing Trusted Types with only the reviewed `apod` policy.
 
 Useful checks after PHP changes:
 
@@ -78,6 +88,8 @@ php scripts/update-apod-local.php --fill-gaps --dry-run
 
 Use `--start=YYYY-MM-DD`, `--end=YYYY-MM-DD`, or `--retention-years=N` for a bounded maintenance run. The default end date is calculated in APOD's Eastern publication timezone. The retention setting trims the generated JSON catalogs; it deliberately does not delete older generated media. Review disk usage and create a rollback copy before any separate media-pruning operation.
 
+Apply runs use a process lock, atomically replace the JSON catalogs, and preserve the prior catalogs as `data/apod.json.previous` and `data/apod.local.json.previous`. Those operational files are ignored by Git and blocked from public access.
+
 Every entry must preserve the creator credit supplied by APOD and link back to the original APOD page. Inclusion in APOD does not by itself make third-party imagery public domain, so publication rights remain a deployment review item.
 
 The share-image utility lives at:
@@ -90,3 +102,5 @@ php scripts/generate-share-images.php
 
 - Keep all essential content, archive results, navigation, pagination, and state-bearing controls server-rendered in PHP. JavaScript may progressively enhance existing markup for behaviors such as zoom, sharing, and optional view preferences, but the core experience must not depend on client-side rendering.
 - `assets/js/lightbox.js.deprecated` is retained temporarily while confirming no behavior depends on the old standalone lightbox script.
+
+The optional Apache rate limiter in `deploy/libexec/` has local tests. Verify server configuration and enforcement separately before setting `APOD_RATE_LIMIT_ACTIVE=1`.
