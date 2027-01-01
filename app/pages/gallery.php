@@ -109,7 +109,7 @@ $heroImage = is_array($heroEntry) ? apod_video_poster_url($heroEntry) : apod_fal
     <form class="archive-search" action="<?= APOD_BASE_PATH ?>/gallery" method="get" role="search">
       <label for="archive-query">Search the archive</label>
       <div>
-        <input id="archive-query" name="q" type="search" value="<?= apod_h($searchQuery) ?>" maxlength="80" placeholder="Galaxies, missions, nebulae, people…">
+        <input id="archive-query" name="q" type="search" value="<?= htmlspecialchars($searchQuery, ENT_QUOTES, 'UTF-8') ?>" maxlength="80" placeholder="Galaxies, missions, nebulae, people…">
         <button type="submit">Search</button>
       </div>
       <a href="<?= apod_h($randomUrl) ?>">Surprise me →</a>
@@ -125,7 +125,7 @@ $heroImage = is_array($heroEntry) ? apod_video_poster_url($heroEntry) : apod_fal
         <?php if ($searchQuery === ''): ?>
           Browse the cosmos
         <?php else: ?>
-          Results for “<?= apod_h($searchQuery) ?>”
+          Results for “<?= htmlspecialchars($searchQuery, ENT_QUOTES, 'UTF-8') ?>”
         <?php endif; ?>
       </h2>
     </div>
@@ -147,17 +147,17 @@ $heroImage = is_array($heroEntry) ? apod_video_poster_url($heroEntry) : apod_fal
         $slug = apod_gallery_entry_slug($archiveEntry);
         $imageUrl = apod_video_poster_url($archiveEntry);
         ?>
-        <a class="entry-card" href="<?= APOD_BASE_PATH ?>/image/<?= rawurlencode($slug) ?>">
+        <a class="entry-card" href="<?= APOD_BASE_PATH ?>/image/<?= htmlspecialchars(rawurlencode($slug), ENT_QUOTES, 'UTF-8') ?>">
           <img
-            src="<?= apod_h($imageUrl) ?>"
+            src="<?= htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8') ?>"
             alt=""
             width="640"
             height="360"
             loading="<?= $entryIndex < 2 ? 'eager' : 'lazy' ?>"
             decoding="async">
           <span class="entry-card-copy">
-            <time datetime="<?= apod_h($date) ?>"><?= apod_h(apod_format_date($date)) ?></time>
-            <strong><?= apod_h($title) ?></strong>
+            <time datetime="<?= htmlspecialchars($date, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(apod_format_date($date), ENT_QUOTES, 'UTF-8') ?></time>
+            <strong><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></strong>
             <?php if (apod_media_type($archiveEntry) === 'video'): ?>
               <span class="media-label">Video</span>
             <?php endif; ?>
@@ -170,19 +170,20 @@ $heroImage = is_array($heroEntry) ? apod_video_poster_url($heroEntry) : apod_fal
   <?php if ($totalPages > 1): ?>
     <nav class="archive-pagination" aria-label="Archive pages">
       <?php if ($currentPage > 1): ?>
-        <a rel="prev" href="<?= apod_h(apod_gallery_page_href($currentPage - 1, $searchQuery)) ?>">Previous</a>
+        <a rel="prev" href="<?= htmlspecialchars(apod_gallery_page_href($currentPage - 1, $searchQuery), ENT_QUOTES, 'UTF-8') ?>">Previous</a>
       <?php endif; ?>
 
       <?php foreach ($paginationRange as $pageNumber): ?>
+        <?php $pageLabel = htmlspecialchars((string)$pageNumber, ENT_QUOTES, 'UTF-8'); ?>
         <?php if ($pageNumber === $currentPage): ?>
-          <span aria-current="page"><?= $pageNumber ?></span>
+          <span aria-current="page"><?= $pageLabel ?></span>
         <?php else: ?>
-          <a href="<?= apod_h(apod_gallery_page_href($pageNumber, $searchQuery)) ?>" aria-label="Go to page <?= $pageNumber ?>"><?= $pageNumber ?></a>
+          <a href="<?= htmlspecialchars(apod_gallery_page_href($pageNumber, $searchQuery), ENT_QUOTES, 'UTF-8') ?>" aria-label="Go to page <?= $pageLabel ?>"><?= $pageLabel ?></a>
         <?php endif; ?>
       <?php endforeach; ?>
 
       <?php if ($currentPage < $totalPages): ?>
-        <a rel="next" href="<?= apod_h(apod_gallery_page_href($currentPage + 1, $searchQuery)) ?>">Next</a>
+        <a rel="next" href="<?= htmlspecialchars(apod_gallery_page_href($currentPage + 1, $searchQuery), ENT_QUOTES, 'UTF-8') ?>">Next</a>
       <?php endif; ?>
     </nav>
   <?php endif; ?>

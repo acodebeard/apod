@@ -57,7 +57,13 @@ function render_fixture_gallery(): string
     fail('Fixture data did not decode for gallery render.');
   }
 
-  $_GET = ['page' => 'gallery'];
+  $query = 'Sun & "Moon" <sky>';
+  // Enough matches to exercise pagination with a query containing HTML delimiters.
+  $apodData = array_merge($apodData, $apodData, $apodData);
+  foreach (array_keys($apodData) as $index) {
+    $apodData[$index]['explanation'] = $query;
+  }
+  $_GET = ['page' => 'gallery', 'q' => $query];
   ob_start();
   include APOD_APP . '/pages/gallery.php';
 
@@ -106,6 +112,10 @@ assert_contains_edge($fallbackUrl, $videoHtml, 'Video fixtures with missing post
 assert_not_contains_edge('/apod/tests/fixtures/missing-video-poster', $videoHtml, 'Missing video poster URLs should not be emitted.');
 
 $galleryHtml = render_fixture_gallery();
+assert_contains_edge('value="Sun &amp; &quot;Moon&quot; &lt;sky&gt;"', $galleryHtml, 'Search input must escape attribute values.');
+assert_contains_edge('Results for “Sun &amp; &quot;Moon&quot; &lt;sky&gt;”', $galleryHtml, 'Results heading must escape search text.');
+assert_not_contains_edge('<sky>', $galleryHtml, 'Search text must not become markup.');
+assert_contains_edge('href="/apod/gallery?archive_page=2&amp;q=Sun+%26+%22Moon%22+%3Csky%3E"', $galleryHtml, 'Pagination must preserve the query and escape the URL for HTML.');
 assert_contains_edge($fallbackUrl, $galleryHtml, 'Gallery cards with missing thumbnails should render the fallback image.');
 assert_not_contains_edge('/apod/tests/fixtures/missing-thumb.webp', $galleryHtml, 'Gallery should not emit missing thumbnail URLs.');
 assert_not_contains_edge('/apod/tests/fixtures/broken-image.webp', $galleryHtml, 'Gallery should not emit corrupt thumbnail URLs.');
