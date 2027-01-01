@@ -52,14 +52,10 @@ $imageEntry = [
     'title' => 'The Veins of Heaven',
     'slug' => 'the-veins-of-heaven',
     'media_type' => 'image',
-    'url_full' => '/apod/images/full/apod-2025-07-11-full.jpg',
-    'url_thumb' => '/apod/thumbs/2025-07-11.webp',
-    'url_main' => [
-        '440' => '/apod/images/main/440/apod-2025-07-11-full.webp',
-        '640' => '/apod/images/main/640/apod-2025-07-11-full.webp',
-        '980' => '/apod/images/main/980/apod-2025-07-11-full.webp',
-        '1200' => '/apod/images/main/1200/apod-2025-07-11-full.webp',
-    ],
+    // Use a tracked image distinct from the stars.webp fallback in source-only checkouts.
+    'url_full' => '/apod/assets/img/stars.png',
+    'url_thumb' => '/apod/assets/img/stars.webp',
+    'url_main' => ['640' => '/apod/assets/img/stars.webp'],
 ];
 
 $blockedVideoEntry = $videoEntry;
@@ -86,7 +82,7 @@ assert_not_contains('javascript:alert', $blockedVideoHtml, 'Blocked video URLs a
 
 $imageHtml = apod_render_media($imageEntry);
 assert_contains('data-apod-viewer', $imageHtml, 'Image entries retain progressive image viewer markup.');
-assert_contains('href="/apod/images/full/apod-2025-07-11-full.jpg"', $imageHtml, 'Image entries retain a direct full-size image link.');
+assert_contains('href="/apod/assets/img/stars.png"', $imageHtml, 'Image entries retain a direct full-size image link.');
 assert_contains('aria-haspopup="dialog"', $imageHtml, 'Image entries expose the enhanced viewer relationship.');
 assert_not_contains('data-apod-video', $imageHtml, 'Image entries do not render video wrappers.');
 
