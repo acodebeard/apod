@@ -26,6 +26,30 @@ function apod_read_json_array(string $path): array
   return array_values(array_filter($data, 'is_array'));
 }
 
+/**
+ * @param list<array<string, mixed>> $entries
+ */
+function apod_write_json_atomically(string $path, array $entries): void
+{
+  $json = json_encode(
+    $entries,
+    JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+  ) . "\n";
+  $temporaryPath = tempnam(dirname($path), '.apod-update-');
+  if ($temporaryPath === false) {
+    throw new RuntimeException("Could not create a temporary catalog beside {$path}.");
+  }
+
+  if (file_put_contents($temporaryPath, $json, LOCK_EX) !== strlen($json)) {
+    throw new RuntimeException("Could not write the complete temporary catalog for {$path}.");
+  }
+
+  chmod($temporaryPath, 0644);
+  if (!rename($temporaryPath, $path)) {
+    throw new RuntimeException("Could not atomically publish the catalog to {$path}.");
+  }
+}
+
 function apod_fetch_url(string $url): string
 {
   $context = stream_context_create([
@@ -416,8 +440,16 @@ if (defined('APOD_UPDATER_LIBRARY_ONLY')) {
   return;
 }
 
+$lockHandle = fopen($root . '/data/.update.lock', 'c');
+if ($lockHandle === false || !flock($lockHandle, LOCK_EX | LOCK_NB)) {
+  fwrite(STDERR, "Another APOD update is already running.\n");
+  exit(1);
+}
+
 $rawEntries = apod_read_json_array($rawDataFile);
 $localEntries = apod_read_json_array($localDataFile);
+$previousRawEntries = $rawEntries;
+$previousLocalEntries = $localEntries;
 $existingDates = array_fill_keys(array_column($localEntries, 'date'), true);
 
 $latestLocalDate = $existingDates !== [] ? max(array_keys($existingDates)) : '';
@@ -612,8 +644,10 @@ $sortDescending = static function (array $left, array $right): int {
 usort($rawEntries, $sortDescending);
 usort($localEntries, $sortDescending);
 
-file_put_contents($rawDataFile, json_encode($rawEntries, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
-file_put_contents($localDataFile, json_encode($localEntries, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+apod_write_json_atomically($rawDataFile . '.previous', $previousRawEntries);
+apod_write_json_atomically($localDataFile . '.previous', $previousLocalEntries);
+apod_write_json_atomically($rawDataFile, $rawEntries);
+apod_write_json_atomically($localDataFile, $localEntries);
 
 fwrite(STDOUT, "Added " . count($newLocal) . " APOD entries from {$startDate} through {$endDate}.\n");
 fwrite(STDOUT, "Retained metadata from {$retentionCutoff} forward ({$retentionYears}-year rolling window).\n");
