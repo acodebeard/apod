@@ -3,6 +3,7 @@ parameters:
   paths:
     - index.php
     - app
+    - deploy
     - scripts
   bootstrapFiles:
     - tools/phpstan/bootstrap.php

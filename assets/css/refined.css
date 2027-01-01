@@ -1,43 +1,3 @@
-@font-face {
-  font-family: "Jost";
-  src: url("fonts/jost/jost-v20-latin-300.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Jost";
-  src: url("fonts/jost/jost-400.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Jost";
-  src: url("fonts/jost/jost-700.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Libre Baskerville";
-  src: url("fonts/libre-baskerville/libre-baskerville-400.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Libre Baskerville";
-  src: url("fonts/libre-baskerville/libre-baskerville-v24-latin-700.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
 :root {
   --apod-bg: #07080b;
   --apod-panel: #10131a;
@@ -53,22 +13,33 @@
   --apod-sans: "Jost", system-ui, sans-serif;
 }
 
+@view-transition {
+  navigation: auto;
+}
+
 html {
   background: var(--apod-bg);
   color: var(--apod-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
+  text-rendering: optimizeLegibility;
 }
 
 body.apod-page {
   min-width: 320px;
+  min-height: 100dvh;
   margin: 0;
   overflow-x: hidden;
+  position: relative;
   background: radial-gradient(circle at 72% 0, #11182a 0, transparent 30%), var(--apod-bg);
   color: var(--apod-text);
   font-family: var(--apod-sans);
   font-size: 16px;
   font-weight: 400;
+  isolation: isolate;
   line-height: 1.5;
+  text-rendering: optimizeLegibility;
 }
 
 .apod-page *,
@@ -77,18 +48,66 @@ body.apod-page {
   box-sizing: border-box;
 }
 
+.apod-page h1,
+.apod-page h2,
+.apod-page h3,
+.apod-page h4,
+.apod-page h5,
+.apod-page h6,
+.apod-page p,
+.apod-page figure,
+.apod-page blockquote,
+.apod-page dl,
+.apod-page dd {
+  margin: 0;
+}
+
+.apod-page.no-scroll {
+  overflow: hidden;
+}
+
 .apod-page a {
   color: inherit;
 }
 
 .apod-page button,
 .apod-page input,
-.apod-page select {
+.apod-page select,
+.apod-page textarea {
   font: inherit;
 }
 
-.apod-page img {
+.apod-page input,
+.apod-page select,
+.apod-page textarea {
+  font-size: 16px;
+  touch-action: manipulation;
+}
+
+.apod-page button,
+.apod-page label {
+  cursor: pointer;
+}
+
+.apod-page img,
+.apod-page picture,
+.apod-page video,
+.apod-page canvas,
+.apod-page svg {
+  display: block;
   max-width: 100%;
+  height: auto;
+}
+
+.apod-page [hidden] {
+  display: none !important;
+}
+
+.apod-page main {
+  min-height: calc(100dvh - var(--apod-header-height));
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
 }
 
 .apod-page :focus-visible {
@@ -108,7 +127,7 @@ body.apod-page {
   border: 0 !important;
 }
 
-.skip-link {
+.apod-page .skip-link {
   position: fixed;
   z-index: 10000;
   top: 12px;
@@ -122,6 +141,22 @@ body.apod-page {
 
 .skip-link:focus {
   transform: translateY(0);
+}
+
+.php-error {
+  position: fixed;
+  z-index: 10001;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 30vh;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid #990000;
+  background: #330000;
+  color: #ffdddd;
+  font: 14px/1.5 ui-monospace, monospace;
 }
 
 .site-header {
@@ -149,19 +184,22 @@ body.apod-page {
 .site-brand {
   display: inline-flex;
   flex: 0 0 auto;
-  align-items: flex-start;
+  align-items: baseline;
   color: var(--apod-text);
   font-family: var(--apod-serif);
   font-size: 22px;
   line-height: 1.2;
   text-decoration: none;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: 5px;
 }
 
 .site-brand small {
   margin: 2px 0 0 12px;
   color: var(--apod-accent);
   font-family: var(--apod-sans);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.15em;
   line-height: 1.3;
@@ -173,7 +211,7 @@ body.apod-page {
   align-items: center;
   gap: 27px;
   margin-left: auto;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .site-navigation a {
@@ -204,7 +242,7 @@ body.apod-page {
 .eyebrow {
   margin: 0 0 13px;
   color: var(--apod-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.16em;
   line-height: 1.5;
@@ -222,7 +260,7 @@ body.apod-page {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -238,6 +276,85 @@ body.apod-page {
   border-color: #f5f3ed;
   background: #f5f3ed;
   color: #111216;
+}
+
+.apod-video {
+  width: min(1200px, 100%);
+}
+
+.apod-video-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #08090d;
+}
+
+.apod-video-poster img,
+.apod-video-frame iframe,
+.apod-video-frame video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.apod-video-poster img {
+  height: auto;
+  object-fit: cover;
+}
+
+.apod-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 180px;
+  padding: 14px 18px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.74);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.apod-video-play:hover,
+.apod-video-play:focus-visible,
+.apod-video-preview:hover .apod-video-play,
+.apod-video-preview:focus-visible .apod-video-play {
+  background: #0d4d7d;
+}
+
+.apod-video-preview {
+  color: inherit;
+  text-decoration: none;
+}
+
+.apod-video-play-icon {
+  width: 0;
+  height: 0;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 16px solid currentColor;
+}
+
+.apod-video-frame {
+  width: 100%;
+}
+
+.apod-video-frame:focus {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+.apod-video-fallback {
+  margin-top: 16px;
 }
 
 .today-hero {
@@ -296,7 +413,7 @@ body.apod-page {
   display: inline-flex;
   align-items: center;
   font-family: var(--apod-sans);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -362,7 +479,7 @@ body.apod-page {
   margin-bottom: 13px;
   color: var(--apod-muted);
   font-family: var(--apod-sans);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -382,7 +499,7 @@ body.apod-page {
 .entry-credit {
   color: var(--apod-muted);
   font-family: var(--apod-sans);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1.7;
@@ -414,7 +531,7 @@ body.apod-page {
   justify-content: center;
   gap: 8px;
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-decoration: none;
@@ -440,7 +557,7 @@ body.apod-page {
   min-height: 18px;
   margin: 10px 0 0 !important;
   color: var(--apod-muted);
-  font-size: 9px !important;
+  font-size: 12px !important;
   line-height: 1.5 !important;
 }
 
@@ -449,7 +566,7 @@ body.apod-page {
   display: grid;
   gap: 6px;
   color: var(--apod-muted);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -489,7 +606,7 @@ body.apod-page {
   padding-bottom: 4px;
   border-bottom: 1px solid var(--apod-accent);
   color: var(--apod-soft);
-  font-size: 12px;
+  font-size: 14px;
   text-decoration: none;
 }
 
@@ -535,7 +652,7 @@ body.apod-page {
 .entry-card time {
   display: block;
   color: #c3c8d3;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -561,7 +678,7 @@ body.apod-page {
   padding: 4px 7px;
   border: 1px solid rgba(255, 255, 255, 0.34);
   border-radius: 999px;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -853,6 +970,26 @@ body.apod-page {
   overflow: auto;
   display: block;
   overscroll-behavior: contain;
+  touch-action: none;
+}
+
+.apod-viewer[data-zoom="2"] .apod-viewer-stage,
+.apod-viewer[data-zoom="3"] .apod-viewer-stage,
+.apod-viewer[data-zoom="4"] .apod-viewer-stage {
+  cursor: grab;
+  scrollbar-width: none;
+}
+
+.apod-viewer[data-zoom="2"] .apod-viewer-stage::-webkit-scrollbar,
+.apod-viewer[data-zoom="3"] .apod-viewer-stage::-webkit-scrollbar,
+.apod-viewer[data-zoom="4"] .apod-viewer-stage::-webkit-scrollbar {
+  display: none;
+}
+
+.apod-viewer[data-zoom="2"] .apod-viewer-stage.is-dragging,
+.apod-viewer[data-zoom="3"] .apod-viewer-stage.is-dragging,
+.apod-viewer[data-zoom="4"] .apod-viewer-stage.is-dragging {
+  cursor: grabbing;
 }
 
 .apod-viewer-stage img {
@@ -861,6 +998,8 @@ body.apod-page {
   max-width: none;
   height: auto;
   margin: 0 auto;
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 .apod-viewer[data-zoom="2"] .apod-viewer-stage img {
@@ -943,7 +1082,7 @@ body.apod-page {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px 30px;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.03em;
   line-height: 1.6;
 }
@@ -1204,7 +1343,7 @@ body.apod-page {
   .site-brand small {
     display: block;
     margin: 2px 0 0;
-    font-size: 7px;
+    font-size: 11px;
   }
 
   .site-navigation {
@@ -1392,8 +1531,18 @@ body.apod-page {
   }
 
   .apod-viewer {
+    position: fixed;
+    top: var(--apod-viewer-viewport-top, 0px);
+    right: auto;
+    bottom: auto;
+    left: var(--apod-viewer-viewport-left, 0px);
     width: 100vw;
+    width: 100dvw;
+    width: var(--apod-viewer-viewport-width, 100dvw);
     height: 100vh;
+    height: 100dvh;
+    height: var(--apod-viewer-viewport-height, 100dvh);
+    margin: 0;
     border: 0;
   }
 

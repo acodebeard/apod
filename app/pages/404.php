@@ -30,5 +30,5 @@ $randomLink = $linkTexts[array_rand($linkTexts)];
 <div class="message">
   <?= htmlspecialchars($randomMessage) ?><br>
   Please try again.<br>
-  <a href="/apod/"><?= htmlspecialchars($randomLink) ?></a>
+  <a href="<?= APOD_BASE_PATH ?>/"><?= apod_h($randomLink) ?></a>
 </div>

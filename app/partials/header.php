@@ -10,10 +10,10 @@ $ariaCurrent = static function (string $target) use ($currentPage): string {
 <a href="#main" class="skip-link">Skip to main content</a>
 <header class="site-header">
   <div class="site-header-inner">
-    <a class="site-brand" href="<?= APOD_BASE_PATH ?>/">
+    <span class="site-brand">
       <span>APOD, Reimagined</span>
       <small>Independent case study</small>
-    </a>
+    </span>
 
     <nav class="site-navigation" aria-label="Primary navigation">
       <a href="<?= APOD_BASE_PATH ?>/"<?= $ariaCurrent('today') ?>>Today</a>

@@ -2,7 +2,10 @@
 defined('APOD_ROOT') || define('APOD_ROOT', __DIR__);
 defined('APOD_APP') || define('APOD_APP', APOD_ROOT . '/app');
 defined('APOD_DATA_FILE') || define('APOD_DATA_FILE', APOD_ROOT . '/data/apod.local.json');
-defined('APOD_BASE_PATH') || define('APOD_BASE_PATH', '/apod');
+
+require_once APOD_APP . '/includes/paths.php';
+
+defined('APOD_BASE_PATH') || define('APOD_BASE_PATH', apod_detect_base_path($_SERVER));
 
 require_once APOD_APP . '/includes/pretty-errors.php';
 require_once APOD_APP . '/includes/assets.php';
@@ -15,6 +18,10 @@ $requestedPage = $_GET['page'] ?? 'today';
 $page = is_string($requestedPage) ? $requestedPage : '404';
 $requestedSlug = $_GET['slug'] ?? null;
 $slug = is_string($requestedSlug) ? $requestedSlug : null;
+
+if ($page === 'csp-report') {
+  apod_receive_csp_report();
+}
 
 // Only allow known pages
 $allowedPages = ['today', 'gallery', 'favorites', 'image', 'about', 'random'];
@@ -49,9 +56,12 @@ if ($apodData !== []) {
 }
 
 if ($page === 'random') {
+  header('Cache-Control: no-store');
   header("Location: {$randomUrl}", true, 302);
   exit;
 }
+
+header('Cache-Control: public, max-age=300, stale-while-revalidate=60');
 
 if ($page === 'image') {
   $entry = null;
@@ -102,16 +112,19 @@ if (($page === 'today' || $page === 'image') && apod_media_type($entry) === 'ima
   <meta charset="UTF-8">
   <title><?= apod_h($documentTitle) ?></title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="<?= apod_asset_url('assets/img/site-icons/favicon-32x32.png') ?>" sizes="32x32">
+  <link rel="icon" href="<?= apod_asset_url('assets/img/site-icons/favicon-192x192.png') ?>" sizes="192x192">
+  <link rel="apple-touch-icon" href="<?= apod_asset_url('assets/img/site-icons/apple-touch-icon.png') ?>">
+  <meta name="msapplication-TileImage" content="<?= apod_asset_url('assets/img/site-icons/mstile-270x270.png') ?>">
   <link rel="preload" href="<?= APOD_BASE_PATH ?>/assets/css/fonts/jost/jost-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="<?= APOD_BASE_PATH ?>/assets/css/fonts/libre-baskerville/libre-baskerville-400.woff2" as="font" type="font/woff2" crossorigin>
   <?php if ($preloadImage !== null): ?>
     <link rel="preload" href="<?= apod_h($preloadImage) ?>" as="image" fetchpriority="high">
   <?php endif; ?>
 
-  <link href="<?= apod_asset_url('assets/css/critical.min.css') ?>" rel="stylesheet" type="text/css">
-  <link href="<?= apod_asset_url('assets/css/main.min.css') ?>" rel="stylesheet" type="text/css">
   <?php include APOD_APP . '/includes/conditions.php'; ?>
-  <link href="<?= apod_asset_url('assets/css/refined.css') ?>" rel="stylesheet" type="text/css">
+  <link href="<?= apod_asset_url('assets/css/critical.min.css') ?>" rel="stylesheet" type="text/css">
+  <link href="<?= apod_asset_url('assets/css/refined.min.css') ?>" rel="stylesheet" type="text/css">
 </head>
 
 <body class="apod-page apod-page-<?= apod_h($page) ?>">

@@ -26,9 +26,15 @@ function apod_fallback_image_url(): string
   return APOD_BASE_PATH . '/assets/img/stars.webp';
 }
 
-function apod_public_url_local_path(?string $url): ?string
+function apod_public_asset_relative_path(?string $url): ?string
 {
   if (!is_string($url) || trim($url) === '') {
+    return null;
+  }
+
+  $url = trim($url);
+  $scheme = strtolower((string)(parse_url($url, PHP_URL_SCHEME) ?? ''));
+  if ($scheme !== '' || str_starts_with($url, '//')) {
     return null;
   }
 
@@ -37,14 +43,26 @@ function apod_public_url_local_path(?string $url): ?string
     return null;
   }
 
-  $basePath = rtrim(APOD_BASE_PATH, '/');
-  $prefix = $basePath . '/';
-  if (!str_starts_with($path, $prefix)) {
+  $relativePath = ltrim($path, '/');
+  $configuredPrefix = trim(APOD_BASE_PATH, '/') . '/';
+  if (str_starts_with($relativePath, $configuredPrefix)) {
+    $relativePath = substr($relativePath, strlen($configuredPrefix));
+  } elseif (str_starts_with($relativePath, 'apod/')) {
+    // Existing catalogs use /apod paths. Rebase them when deployed at a host root.
+    $relativePath = substr($relativePath, strlen('apod/'));
+  }
+
+  if ($relativePath === '' || str_contains($relativePath, '..')) {
     return null;
   }
 
-  $relativePath = substr($path, strlen($prefix));
-  if ($relativePath === '' || str_contains($relativePath, '..')) {
+  return $relativePath;
+}
+
+function apod_public_url_local_path(?string $url): ?string
+{
+  $relativePath = apod_public_asset_relative_path($url);
+  if ($relativePath === null) {
     return null;
   }
 
@@ -81,7 +99,14 @@ function apod_valid_image_url(?string $url): ?string
     return null;
   }
 
-  return trim((string)$url);
+  $url = trim((string)$url);
+  $scheme = strtolower((string)(parse_url($url, PHP_URL_SCHEME) ?? ''));
+  if ($scheme === 'http' || $scheme === 'https') {
+    return $url;
+  }
+
+  $relativePath = apod_public_asset_relative_path($url);
+  return $relativePath === null ? null : APOD_BASE_PATH . '/' . $relativePath;
 }
 
 function apod_image_url_or_fallback(?string $url): string
@@ -130,6 +155,16 @@ function apod_video_embed_url(array $entry): string
   }
 
   return $url;
+}
+
+function apod_video_is_direct_file(string $url): bool
+{
+  $path = parse_url($url, PHP_URL_PATH);
+  if (!is_string($path) || $path === '') {
+    return false;
+  }
+
+  return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['mp4', 'webm', 'ogv'], true);
 }
 
 /**
@@ -192,7 +227,21 @@ function apod_render_video_media(array $entry): string
         </button>
 HTML;
 
-    $frame = <<<HTML
+    if (apod_video_is_direct_file($embedUrl)) {
+      $frame = <<<HTML
+    <div id="{$safePanelId}" class="apod-video-frame" tabindex="-1" hidden>
+      <video
+        id="{$safeFrameId}"
+        aria-label="Video: {$safeTitle}"
+        data-src="{$safeEmbed}"
+        poster="{$safePoster}"
+        controls
+        playsinline
+        preload="metadata"></video>
+    </div>
+HTML;
+    } else {
+      $frame = <<<HTML
     <div id="{$safePanelId}" class="apod-video-frame" tabindex="-1" hidden>
       <iframe
         id="{$safeFrameId}"
@@ -203,6 +252,7 @@ HTML;
         referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
 HTML;
+    }
 
     $fallback = <<<HTML
       <noscript>
@@ -228,5 +278,35 @@ HTML;
 {$frame}
 {$fallback}
   </div>
+HTML;
+}
+
+/**
+ * @phpstan-param ApodEntry $entry
+ */
+function apod_render_video_preview(array $entry, string $href): string
+{
+  $title = (string)($entry['title'] ?? 'Astronomy Picture of the Day video');
+  $posterUrl = apod_video_poster_url($entry);
+
+  $safeTitle = apod_h($title);
+  $safePoster = apod_h($posterUrl);
+  $safeHref = apod_h($href);
+
+  return <<<HTML
+  <a class="apod-media apod-video apod-video-preview" href="{$safeHref}" aria-label="Open video: {$safeTitle}">
+    <span class="apod-video-poster">
+      <img
+        src="{$safePoster}"
+        alt=""
+        width="1200"
+        height="675"
+        decoding="async">
+      <span class="apod-video-play" aria-hidden="true">
+        <span class="apod-video-play-icon"></span>
+        <span>View video</span>
+      </span>
+    </span>
+  </a>
 HTML;
 }

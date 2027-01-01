@@ -51,6 +51,15 @@ jobs:
       - name: Verify browser-private Favorites markup
         run: php scripts/check-favorites-render.php
 
+      - name: Verify root and subdirectory deployment behavior
+        run: php scripts/check-deployment-readiness.php
+
+      - name: Verify social metadata and sharing image
+        run: php scripts/check-social-metadata.php
+
+      - name: Verify memory-only request limiting
+        run: php scripts/check-rate-limiter.php
+
       - name: Verify edge-case fallbacks
         run: php scripts/check-edge-case-fallbacks.php
 

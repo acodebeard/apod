@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+  <title id="title">APOD, Reimagined social sharing card</title>
+  <desc id="description">A dark star field with editorial white typography introducing the independent APOD interface case study.</desc>
+  <defs>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#05070a" stop-opacity="0.98"/>
+      <stop offset="0.52" stop-color="#05070a" stop-opacity="0.82"/>
+      <stop offset="1" stop-color="#05070a" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.48" stop-color="#05070a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05070a" stop-opacity="0.9"/>
+    </linearGradient>
+    <style>
+      @font-face {
+        font-family: "Jost";
+        src: url("../../css/fonts/jost/jost-400.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Jost";
+        src: url("../../css/fonts/jost/jost-700.woff2") format("woff2");
+        font-weight: 700;
+      }
+      @font-face {
+        font-family: "Libre Baskerville";
+        src: url("../../css/fonts/libre-baskerville/libre-baskerville-400.woff2") format("woff2");
+        font-weight: 400;
+      }
+      .serif { font-family: "Libre Baskerville", Georgia, serif; }
+      .sans { font-family: "Jost", Arial, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="630" fill="#05070a"/>
+  <image href="../stars.webp" width="1200" height="630" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="1200" height="630" fill="url(#shade)"/>
+  <rect width="1200" height="630" fill="url(#floor)"/>
+  <rect x="24" y="24" width="1152" height="582" fill="none" stroke="#d9e3f7" stroke-opacity="0.2"/>
+
+  <text x="62" y="78" class="serif" fill="#f5f3ed" font-size="36">APOD, Reimagined</text>
+  <text x="500" y="73" class="sans" fill="#b9cdf5" font-size="13" font-weight="700" letter-spacing="3.4">INDEPENDENT CASE STUDY</text>
+  <line x1="62" y1="112" x2="1138" y2="112" stroke="#d9e3f7" stroke-opacity="0.26"/>
+
+  <text x="62" y="194" class="sans" fill="#b9cdf5" font-size="15" font-weight="700" letter-spacing="3.6">ASTRONOMY PICTURE OF THE DAY</text>
+  <text x="62" y="290" class="serif" fill="#f5f3ed" font-size="67">A quieter way</text>
+  <text x="62" y="371" class="serif" fill="#f5f3ed" font-size="67">to explore</text>
+  <text x="62" y="452" class="serif" fill="#f5f3ed" font-size="67">the universe.</text>
+
+  <line x1="62" y1="535" x2="216" y2="535" stroke="#b9cdf5" stroke-width="2"/>
+  <text x="62" y="578" class="sans" fill="#f5f3ed" font-size="15" font-weight="700" letter-spacing="3">ALANFULLBEARD.COM/APOD</text>
+</svg>

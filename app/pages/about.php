@@ -11,6 +11,7 @@ $videoCount = count(array_filter(
 $imageCount = $entryCount - $videoCount;
 $newestDate = (string)($apodData[0]['date'] ?? '');
 $oldestDate = (string)($apodData[$entryCount - 1]['date'] ?? '');
+$rateLimitActive = getenv('APOD_RATE_LIMIT_ACTIVE') === '1';
 ?>
 
 <article class="case-study">
@@ -87,20 +88,24 @@ $oldestDate = (string)($apodData[$entryCount - 1]['date'] ?? '');
         <p class="case-study-status">In this build</p>
         <h3>Application safeguards</h3>
         <ul class="case-study-list">
-          <li>No database, accounts, public write endpoints, analytics, or advertising trackers.</li>
+          <li>No database, accounts, content-mutation endpoints, analytics, or advertising trackers.</li>
           <li>Known routes and stored slugs are validated before template selection.</li>
           <li>Data-derived text and attributes are escaped before output.</li>
           <li>JSON, application files, utility scripts, hidden files, and directory listings are blocked from public access.</li>
           <li>Video embeds require HTTPS and an explicit NASA, YouTube, or Vimeo host allowlist.</li>
           <li>Clickjacking, MIME sniffing, opener access, referrer leakage, and unnecessary browser permissions are restricted with response headers.</li>
-          <li>A nonce-aware CSP and Trusted Types policy are evaluated in report-only mode before enforcement.</li>
+          <li>A nonce-aware CSP, strict script loading, and Trusted Types are enforced. Violation reports retain only the directive and blocked origin in the server security log.</li>
         </ul>
       </article>
       <article>
-        <p class="case-study-status case-study-status-pending">Public launch gate</p>
+        <p class="case-study-status<?= $rateLimitActive ? '' : ' case-study-status-pending' ?>"><?= $rateLimitActive ? 'Active at the edge' : 'Public launch gate' ?></p>
         <h3>Rate limiting belongs at the edge</h3>
         <p>Request throttling is intentionally not implemented with application-level IP files. That would add privacy-sensitive state and remain easier to exhaust during an attack.</p>
-        <p>The public deployment should apply per-client burst and sustained request limits at its reverse proxy or CDN, return <code>429 Too Many Requests</code>, exclude normal static-asset delivery where appropriate, and log only enough information to tune false positives. Those rules must be load-tested before this case study describes rate limiting as active.</p>
+        <?php if ($rateLimitActive): ?>
+          <p>The public server applies short burst and sustained request windows before PHP runs, returns <code>429 Too Many Requests</code> when a client exceeds them, and avoids storing client identifiers in the application or its privacy-minimized access log.</p>
+        <?php else: ?>
+          <p>The public deployment should apply per-client burst and sustained request limits at its reverse proxy or web server, return <code>429 Too Many Requests</code>, exclude normal static-asset delivery where appropriate, and log only enough information to tune false positives. Those rules must be load-tested before this case study describes rate limiting as active.</p>
+        <?php endif; ?>
       </article>
     </div>
   </section>

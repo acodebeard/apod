@@ -5,6 +5,7 @@ declare(strict_types=1);
 $_GET = ['page' => 'gallery'];
 $_SERVER['HTTP_HOST'] = 'localhost';
 $_SERVER['REQUEST_URI'] = '/apod/gallery';
+$_SERVER['SCRIPT_NAME'] = '/apod/index.php';
 $_SERVER['HTTPS'] = 'off';
 
 ob_start();

@@ -25,7 +25,9 @@ $relatedEntries = array_slice($apodData, 1, 3);
 <article class="today-entry">
   <section class="today-hero" aria-labelledby="today-title">
     <div class="today-hero-media">
-      <?= apod_render_media($entry) ?>
+      <?= $mediaType === 'video'
+        ? apod_render_video_preview($entry, $detailUrl)
+        : apod_render_media($entry) ?>
     </div>
     <div class="today-hero-copy">
       <div>
@@ -34,7 +36,7 @@ $relatedEntries = array_slice($apodData, 1, 3);
       </div>
       <div class="today-actions">
         <a class="button" href="#today-story">Read the story</a>
-        <a class="button button-primary" href="<?= apod_h($detailUrl) ?>">Open image page</a>
+        <a class="button button-primary" href="<?= apod_h($detailUrl) ?>">Open <?= $mediaType === 'video' ? 'video' : 'image' ?> page</a>
       </div>
     </div>
   </section>

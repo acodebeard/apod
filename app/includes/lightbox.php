@@ -68,10 +68,14 @@ $fetchPriority = 'high';
         <button type="button" data-viewer-reset>100%</button>
         <button type="button" data-viewer-zoom-in aria-label="Zoom in">+</button>
       </div>
-      <a href="<?= apod_h($fullUrl) ?>" target="_blank" rel="noopener">Open original</a>
       <button class="apod-viewer-close" type="button" data-viewer-close>Close</button>
     </div>
-    <div class="apod-viewer-stage">
+    <div
+      class="apod-viewer-stage"
+      data-viewer-stage
+      tabindex="0"
+      aria-label="Image viewing area. When zoomed, drag or use the arrow keys to pan."
+      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight">
       <img data-viewer-image alt="">
     </div>
     <p class="visually-hidden" data-viewer-status aria-live="polite">Zoom 100%</p>
