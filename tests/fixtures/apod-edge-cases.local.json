@@ -1,0 +1,75 @@
+[
+  {
+    "date": "2026-05-31",
+    "title": "Fixture Control Image",
+    "slug": "fixture-control-image",
+    "explanation": "A valid fixture entry that points at an existing local image asset.",
+    "media_type": "image",
+    "copyright": "APOD test fixture",
+    "url_full": "/apod/assets/img/stars.webp",
+    "url_thumb": "/apod/assets/img/stars.webp",
+    "url_main": {
+      "440": "/apod/assets/img/stars.webp",
+      "640": "/apod/assets/img/stars.webp",
+      "980": "/apod/assets/img/stars.webp",
+      "1200": "/apod/assets/img/stars.webp"
+    }
+  },
+  {
+    "date": "2026-05-27",
+    "title": "Fixture Missing Image Assets",
+    "slug": "fixture-missing-image-assets",
+    "explanation": "This entry intentionally points at image files that do not exist.",
+    "media_type": "image",
+    "copyright": "APOD test fixture",
+    "url_full": "/apod/tests/fixtures/missing-full.webp",
+    "url_thumb": "/apod/tests/fixtures/missing-thumb.webp",
+    "url_main": {
+      "440": "/apod/tests/fixtures/missing-440.webp",
+      "640": "/apod/tests/fixtures/missing-640.webp",
+      "980": "/apod/tests/fixtures/missing-980.webp",
+      "1200": "/apod/tests/fixtures/missing-1200.webp"
+    }
+  },
+  {
+    "date": "2026-05-22",
+    "title": "Fixture Corrupt Image Asset",
+    "slug": "fixture-corrupt-image-asset",
+    "explanation": "This entry points at an existing file that is not a valid image.",
+    "media_type": "image",
+    "copyright": "APOD test fixture",
+    "url_full": "/apod/tests/fixtures/broken-image.webp",
+    "url_thumb": "/apod/tests/fixtures/broken-image.webp",
+    "url_main": {
+      "440": "/apod/tests/fixtures/broken-image.webp",
+      "640": "/apod/tests/fixtures/broken-image.webp",
+      "980": "/apod/tests/fixtures/broken-image.webp",
+      "1200": "/apod/tests/fixtures/broken-image.webp"
+    }
+  },
+  {
+    "date": "2026-05-16",
+    "title": "Fixture Thumbnail Only Image",
+    "slug": "fixture-thumbnail-only-image",
+    "explanation": "This entry has no full-size image and no responsive image set, but does have a usable thumbnail.",
+    "media_type": "image",
+    "copyright": "APOD test fixture",
+    "url_full": "",
+    "url_thumb": "/apod/assets/img/stars.webp",
+    "url_main": []
+  },
+  {
+    "date": "2026-05-09",
+    "title": "Fixture Video Missing Poster",
+    "slug": "fixture-video-missing-poster",
+    "explanation": "This video entry has a usable embed URL but intentionally missing poster assets.",
+    "media_type": "video",
+    "copyright": "APOD test fixture",
+    "url": "https://www.youtube.com/embed/B1R3dTdcpSU?rel=0",
+    "url_thumb": "/apod/tests/fixtures/missing-video-poster.webp",
+    "url_main": {
+      "640": "/apod/tests/fixtures/missing-video-poster-640.webp",
+      "980": "/apod/tests/fixtures/missing-video-poster-980.webp"
+    }
+  }
+]

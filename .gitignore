@@ -2,6 +2,9 @@
 /images/
 /thumbs/
 
+# Composer dependencies are installed locally and in CI.
+/vendor/
+
 # Local utility/debug files.
 /audit.php
 
@@ -9,3 +12,5 @@
 .env
 *.log
 .DS_Store
+/data/.update.lock
+/data/*.previous

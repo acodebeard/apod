@@ -2,9 +2,9 @@
 
 ## Project Overview
 
-This project recreates NASA's Astronomy Picture of the Day site at `/apod`.
+This project reimagines NASA's Astronomy Picture of the Day as a frontend case study.
 
-- Production URL: `https://alanfullbeard.com/apod`
+- Production URL: `https://alanfullbeard.com/apod/`
 - Local URL: `http://localhost/apod`
 - Stack: plain PHP, Apache rewrite rules, static CSS/JS, JSON data files, local image assets
 - Data storage: no database; APOD entries are loaded from JSON
@@ -19,16 +19,16 @@ This project recreates NASA's Astronomy Picture of the Day site at `/apod`.
 - `app/pages/` contains page-level views: `gallery.php`, `image.php`, `about.php`, and `404.php`.
 - `app/partials/` contains shared layout fragments: `header.php`, `footer.php`, and `header-text.php`.
 - `app/includes/` contains smaller PHP includes such as metadata conditions, pretty error handling, and lightbox markup.
-- `assets/css/` and `assets/js/` contain source and minified public assets. The pages currently serve the `.min.*` files.
+- `assets/css/` and `assets/js/` contain source and minified public assets. Templates explicitly select the served file for each feature; keep the selected asset covered by `scripts/check-assets.sh`.
 - `scripts/` contains local maintenance utilities, including `generate-share-images.php`.
 - `images/` and `thumbs/` contain generated image assets and are ignored by git. Avoid touching them unless the task is explicitly about content or media generation.
 
 ## Routing And Data Conventions
 
-- The app is deployed under `/apod`, not domain root. Keep internal asset and page URLs compatible with that base path unless the task is to change deployment structure.
+- The app runs under `/apod` locally and in production. Keep routes and assets compatible with the detected `APOD_BASE_PATH` so host-root deployments also work.
 - Pretty routes are handled by Apache rewrite rules in `.htaccess`; PHP files should not rely on direct public access as the primary navigation path.
 - Image pages use APOD slugs. Prefer the stored `slug` field in `data/apod.local.json` when possible, and keep PHP and JS slug behavior consistent if either changes.
-- The gallery currently fetches `data/apod.local.json` client-side and renders entries with JavaScript. This is legacy behavior; future result and navigation rendering should move server-side.
+- The archive, search results, pagination, and navigation render server-side from `data/apod.local.json`. JavaScript is reserved for progressive enhancement.
 - Image detail pages render server-side from the same JSON data and local image path fields.
 - Preserve NASA/APOD credit, copyright, and metadata behavior when changing templates.
 
@@ -53,6 +53,8 @@ scripts/php-lint.sh
 scripts/check-source-only.sh
 scripts/check-file-modes.sh
 scripts/check-assets.sh
+php scripts/check-video-support.php
+scripts/phpstan.sh
 ```
 
 For browser smoke tests, check:
@@ -74,4 +76,4 @@ curl -A 'Mozilla/5.0' -I http://localhost/apod/
 ## Working Notes
 
 - Treat `data/apod.local.json`, generated images, and minified assets as high-churn files. Avoid broad formatting or regeneration unless the task calls for it.
-- Prefer local verification before production checks. Production at `alanfullbeard.com/apod` may differ from the current working tree until files are deployed.
+- Prefer local verification before production checks. Production at `alanfullbeard.com/apod/` may differ from the current working tree until files are deployed.

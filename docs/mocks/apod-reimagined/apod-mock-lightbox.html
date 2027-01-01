@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>APOD Reimagined — Lightbox and Zoom Mock</title>
+  <style>
+    @font-face{font-family:Jost;src:url('../../../assets/css/fonts/jost/jost-v20-latin-300.woff2') format('woff2');font-style:normal;font-weight:300;font-display:swap}
+    @font-face{font-family:Jost;src:url('../../../assets/css/fonts/jost/jost-400.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+    @font-face{font-family:Jost;src:url('../../../assets/css/fonts/jost/jost-700.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+    @font-face{font-family:Jost;src:url('../../../assets/css/fonts/jost/jost-v20-latin-900.woff2') format('woff2');font-style:normal;font-weight:900;font-display:swap}
+    @font-face{font-family:Libre;src:url('../../../assets/css/fonts/libre-baskerville/libre-baskerville-400.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+    @font-face{font-family:Libre;src:url('../../../assets/css/fonts/libre-baskerville/libre-baskerville-600.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap}
+    @font-face{font-family:Libre;src:url('../../../assets/css/fonts/libre-baskerville/libre-baskerville-v24-latin-700.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+    *{box-sizing:border-box}html,body{height:100%;margin:0;background:#020306;color:#f7f7f5;font-family:Jost,system-ui,sans-serif;overflow:hidden}button,a{font:inherit;color:inherit}
+    .viewer{height:100%;display:grid;grid-template-rows:70px minmax(0,1fr) 88px;background:radial-gradient(circle at center,#151823,#020306 72%)}
+    .bar{display:flex;align-items:center;gap:10px;padding:0 24px;border-bottom:1px solid rgba(255,255,255,.16);background:rgba(5,6,10,.92);z-index:2}.bar-title{font-family:Libre,Georgia,serif;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar-date{font-size:10px;color:#959baa;text-transform:uppercase;letter-spacing:.12em;margin-left:12px}.toolbar{margin-left:auto;display:flex;align-items:center;gap:7px}.control{height:40px;min-width:40px;border:1px solid rgba(255,255,255,.26);background:#11131a;border-radius:4px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:11px}.control.icon{font-size:19px;padding:0}.control.close{margin-left:9px;background:#f2f1eb;color:#111216;border-color:#f2f1eb}.zoom-level{min-width:58px;color:#cbd0db}.canvas{position:relative;overflow:hidden;cursor:grab}.canvas img{position:absolute;width:1720px;max-width:none;height:auto;left:50%;top:50%;transform:translate(-53%,-49%);display:block;filter:saturate(1.04) contrast(1.02)}
+    .hint{position:absolute;left:22px;top:20px;padding:10px 13px;background:rgba(5,6,10,.78);border:1px solid rgba(255,255,255,.18);font-size:10px;color:#c2c6d1;border-radius:4px;backdrop-filter:blur(12px)}
+    .navigator{position:absolute;right:22px;bottom:20px;width:150px;height:96px;border:1px solid rgba(255,255,255,.4);background:url('../../../images/main/1200/apod-2026-06-03-full.webp') center/cover no-repeat;box-shadow:0 8px 25px rgba(0,0,0,.5)}.navigator::after{content:"";position:absolute;left:36px;top:20px;width:82px;height:52px;border:2px solid #fff;background:rgba(255,255,255,.04)}
+    .caption{border-top:1px solid rgba(255,255,255,.16);display:grid;grid-template-columns:1fr auto;align-items:center;gap:25px;padding:0 24px;background:#08090d}.caption p{margin:0;font-family:Libre,Georgia,serif;font-size:14px;line-height:1.45;color:#d7d8dc}.caption small{display:block;font-family:Jost,sans-serif;font-size:9px;color:#858b97;text-transform:uppercase;letter-spacing:.08em;margin-top:5px}.caption a{font-size:11px;text-decoration:none;border-bottom:1px solid #8998bb;padding-bottom:4px;white-space:nowrap}
+    @media(max-width:760px){
+      .viewer{grid-template-rows:64px minmax(0,1fr) 116px}.bar{padding:0 12px}.bar-title{font-size:15px;max-width:145px}.bar-date{display:none}.control.optional{display:none}.control{height:40px;min-width:40px;padding:0 9px}.control.close{margin-left:0}.canvas img{height:112%;width:auto;left:50%;top:50%;transform:translate(-50%,-50%)}.hint{left:12px;top:12px;max-width:210px;line-height:1.4}.navigator{width:100px;height:64px;right:12px;bottom:12px}.navigator::after{left:23px;top:13px;width:55px;height:35px}.caption{grid-template-columns:1fr;padding:13px 15px;gap:8px}.caption p{font-size:12px}.caption a{font-size:9px}
+    }
+  </style>
+</head>
+<body>
+  <main class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+    <header class="bar"><span id="viewer-title" class="bar-title">Andromeda through gas and dust</span><time class="bar-date">June 3, 2026</time><div class="toolbar">
+      <button class="control icon optional" type="button" aria-label="Add to favorites">♡</button>
+      <button class="control optional" type="button" aria-label="Share this image">Share ↗</button>
+      <button class="control icon" type="button" aria-label="Zoom out">−</button>
+      <span class="control zoom-level" aria-live="polite">180%</span>
+      <button class="control icon" type="button" aria-label="Zoom in">+</button>
+      <button class="control optional" type="button">Reset</button>
+      <button class="control close" type="button" aria-label="Close image viewer">Close</button>
+    </div></header>
+    <section class="canvas" aria-label="Zoomed image viewer"><img src="../../../images/main/1200/apod-2026-06-03-full.webp" alt="The Andromeda galaxy visible through glowing hydrogen gas and interstellar dust"><span class="hint">Drag to explore · Scroll or pinch to zoom · Press 0 to reset</span><span class="navigator" aria-hidden="true"></span></section>
+    <footer class="caption"><p>A detailed view of Andromeda and the Milky Way foreground.<small>Image credit: Nick Fritz · Full creator credit remains visible</small></p><a href="#">Open original image ↗</a></footer>
+  </main>
+</body>
+</html>

@@ -14,6 +14,31 @@ $destDir   = $projectRoot . '/images/share';
 $ogW       = 1200;
 $ogH       =  630;
 
+function write_share_with_convert(string $srcPath, string $destPath, int $width, int $height): void
+{
+    $command = [
+        'convert',
+        $srcPath,
+        '-auto-orient',
+        '-resize',
+        "{$width}x{$height}^",
+        '-gravity',
+        'center',
+        '-extent',
+        "{$width}x{$height}",
+        '-strip',
+        '-quality',
+        '80',
+        $destPath,
+    ];
+
+    $escaped = array_map('escapeshellarg', $command);
+    exec(implode(' ', $escaped) . ' 2>&1', $output, $status);
+    if ($status !== 0) {
+        throw new RuntimeException("ImageMagick failed: " . implode("\n", $output));
+    }
+}
+
 // make sure destination exists
 if (! is_dir($destDir)) {
     if (! mkdir($destDir, 0755, true)) {
@@ -22,8 +47,8 @@ if (! is_dir($destDir)) {
     }
 }
 
-// grab all JPG/PNG/WEBP files
-$patterns = ['jpg','jpeg','png','webp'];
+// grab all image formats used by local APOD originals
+$patterns = ['jpg','jpeg','png','webp','gif','tif','tiff'];
 $files = [];
 foreach ($patterns as $ext) {
     $files = array_merge($files, glob("{$sourceDir}/*.{$ext}"));
@@ -39,6 +64,10 @@ foreach ($files as $srcPath) {
     $destPath = "{$destDir}/{$base}.webp";
 
     try {
+        if (is_file($destPath) && filemtime($destPath) >= filemtime($srcPath)) {
+            continue;
+        }
+
         if (extension_loaded('imagick')) {
             // Imagick: easy center-crop and resize.
             $im = new Imagick($srcPath);
@@ -54,6 +83,12 @@ foreach ($files as $srcPath) {
                 case IMAGETYPE_JPEG: $src = imagecreatefromjpeg($srcPath); break;
                 case IMAGETYPE_PNG:  $src = imagecreatefrompng($srcPath);  break;
                 case IMAGETYPE_WEBP: $src = imagecreatefromwebp($srcPath); break;
+                case IMAGETYPE_GIF:  $src = imagecreatefromgif($srcPath);  break;
+                case IMAGETYPE_TIFF_II:
+                case IMAGETYPE_TIFF_MM:
+                    write_share_with_convert($srcPath, $destPath, $ogW, $ogH);
+                    fwrite(STDOUT, "Created share/{$base}.webp\n");
+                    continue 2;
                 default:
                     throw new RuntimeException("Unsupported image type: {$srcPath}");
             }
