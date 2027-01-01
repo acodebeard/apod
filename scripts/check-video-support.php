@@ -40,11 +40,8 @@ $videoEntry = [
     'media_type' => 'video',
     'url' => 'https://www.youtube.com/embed/B1R3dTdcpSU?rel=0',
     'thumbnail_url' => 'https://img.youtube.com/vi/B1R3dTdcpSU/0.jpg',
-    'url_thumb' => '/apod/thumbs/2025-01-05.webp',
-    'url_main' => [
-        '640' => '/apod/images/main/640/apod-2025-01-05-poster.webp',
-        '980' => '/apod/images/main/980/apod-2025-01-05-poster.webp',
-    ],
+    'url_thumb' => '/apod/assets/img/stars.webp',
+    'url_main' => ['980' => '/apod/assets/img/stars.png'],
 ];
 
 $imageEntry = [
@@ -69,6 +66,8 @@ $directVideoEntry['url'] = 'https://apod.nasa.gov/apod/image/2608/example.mp4';
 
 $videoHtml = apod_render_media($videoEntry);
 assert_contains('data-apod-video', $videoHtml, 'Video entries render the video component wrapper.');
+assert_contains('src="/apod/assets/img/stars.png"', $videoHtml, 'A local poster takes priority over the thumbnail.');
+assert_not_contains('img.youtube.com', $videoHtml, 'A local poster avoids third-party thumbnail requests.');
 assert_contains('data-src="https://www.youtube.com/embed/B1R3dTdcpSU?rel=0"', $videoHtml, 'Video embed URL is stored in data-src.');
 assert_iframe_has_no_src($videoHtml, 'Video iframe does not load third-party source initially.');
 assert_contains('Load video player', $videoHtml, 'Video entries expose an activation control.');
