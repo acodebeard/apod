@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once APOD_APP . '/includes/slug.php';
+
 $apodData = is_array($apodData ?? null) ? $apodData : [];
 $randomUrl = is_string($randomUrl ?? null) ? $randomUrl : APOD_BASE_PATH . '/random';
 
@@ -15,12 +17,7 @@ function apod_gallery_entry_slug(array $entry): string
     return $slug;
   }
 
-  $title = strtolower((string)($entry['title'] ?? 'untitled'));
-  $title = (string)preg_replace('/[^\\w\\s-]/', '', $title);
-  $title = (string)preg_replace('/\\s+/', '-', $title);
-  $title = (string)preg_replace('/-+/', '-', $title);
-
-  return trim($title, '-') ?: 'untitled';
+  return apod_slugify((string)($entry['title'] ?? 'untitled'));
 }
 
 function apod_gallery_page_href(int $pageNumber, string $query): string

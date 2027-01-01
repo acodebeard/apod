@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
+require_once $root . '/app/includes/slug.php';
 $rawDataFile = $root . '/data/apod.json';
 $localDataFile = $root . '/data/apod.local.json';
 $basePath = '/apod';
@@ -136,16 +137,6 @@ function apod_clean_text(string $html): string
   $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
 
   return trim($text);
-}
-
-function apod_slugify(string $text): string
-{
-  $slug = strtolower($text);
-  $slug = preg_replace('/[^\w\s-]/u', '', $slug) ?? '';
-  $slug = preg_replace('/\s+/u', '-', $slug) ?? '';
-  $slug = preg_replace('/-+/u', '-', $slug) ?? '';
-
-  return trim($slug, '-') ?: 'untitled';
 }
 
 /**
@@ -542,7 +533,7 @@ foreach (apod_date_range($startDate, $endDate) as $date) {
   $slugBase = apod_slugify($parsed['title']);
   $slug = $slugBase;
   if (isset($existingSlugs[$slug])) {
-    $slug = $slugBase . '-' . $date;
+    $slug = rtrim(substr($slugBase, 0, 169), '-') . '-' . $date;
   }
   $existingSlugs[$slug] = true;
 

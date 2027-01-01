@@ -154,6 +154,13 @@ function apod_video_embed_url(array $entry): string
     return '';
   }
 
+  if ($host === 'youtube.com' || $host === 'youtube-nocookie.com') {
+    // Use the canonical frame origins already permitted by the CSP.
+    return 'https://www.' . $host . ($parts['path'] ?? '/')
+      . (isset($parts['query']) ? '?' . $parts['query'] : '')
+      . (isset($parts['fragment']) ? '#' . $parts['fragment'] : '');
+  }
+
   return $url;
 }
 

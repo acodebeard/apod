@@ -14,6 +14,10 @@ function assert_update_value(mixed $actual, mixed $expected, string $message): v
   }
 }
 
+foreach (['Tails of Comet Wierzchoś', 'Comet Lemmon Beyond Lomnický Peak', str_repeat('star_', 60)] as $title) {
+  assert_update_value(preg_match('/^[a-z0-9-]{1,180}$/D', apod_slugify($title)), 1, 'Generated slugs must work in routes and Favorites.');
+}
+
 $iframeHtml = <<<'HTML'
 <!doctype html>
 <html><head><title>APOD: 2025 January 5 Rocket Launch from the ISS</title></head><body>

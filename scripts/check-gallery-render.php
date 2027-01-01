@@ -18,6 +18,16 @@ if (!is_array($data) || $data === []) {
   exit(1);
 }
 
+$seenSlugs = [];
+foreach ($data as $record) {
+  $entrySlug = is_array($record) ? ($record['slug'] ?? '') : '';
+  if (!is_string($entrySlug) || !preg_match('/^[a-z0-9-]{1,180}$/D', $entrySlug) || isset($seenSlugs[$entrySlug])) {
+    fwrite(STDERR, "Every catalog entry needs a unique slug supported by routing and Favorites.\n");
+    exit(1);
+  }
+  $seenSlugs[$entrySlug] = true;
+}
+
 $firstEntry = is_array($data[0] ?? null) ? $data[0] : [];
 $firstSlug = (string) ($firstEntry['slug'] ?? '');
 $firstImage = apod_video_poster_url($firstEntry);

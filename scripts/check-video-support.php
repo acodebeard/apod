@@ -75,6 +75,12 @@ assert_contains('aria-expanded="false"', $videoHtml, 'Video activation control e
 assert_contains('<iframe', $videoHtml, 'Video entries include an iframe placeholder.');
 assert_not_contains('data-apod-viewer', $videoHtml, 'Video entries do not use image viewer markup.');
 
+foreach (['youtube.com', 'youtube-nocookie.com'] as $host) {
+    $bareHostEntry = $videoEntry;
+    $bareHostEntry['url'] = "https://{$host}/embed/MT8tg5b3b8E?rel=0";
+    assert_contains('data-src="https://www.' . $host . '/embed/MT8tg5b3b8E?rel=0"', apod_render_media($bareHostEntry), 'YouTube embeds use CSP-approved frame origins.');
+}
+
 $blockedVideoHtml = apod_render_media($blockedVideoEntry);
 assert_not_contains('<iframe', $blockedVideoHtml, 'Blocked video URLs do not render iframe placeholders.');
 assert_not_contains('javascript:alert', $blockedVideoHtml, 'Blocked video URLs are not exposed in markup.');
